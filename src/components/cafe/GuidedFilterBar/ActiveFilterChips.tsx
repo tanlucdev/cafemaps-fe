@@ -54,14 +54,13 @@ export function ActiveFilterChips({ filter, onChange, clearAll }: ActiveFilterCh
           },
         ]
       : []),
-    ...(filter.district
-      ? [
-          {
-            label: filter.district,
-            remove: () => onChange({ ...filter, district: undefined }),
-          },
-        ]
-      : []),
+    ...(filter.districts ?? []).map((district) => ({
+      label: district,
+      remove: () => {
+        const districts = filter.districts?.filter((item) => item !== district);
+        onChange({ ...filter, districts: districts?.length ? districts : undefined });
+      },
+    })),
     ...(filter.openNow
       ? [
           {
@@ -70,16 +69,25 @@ export function ActiveFilterChips({ filter, onChange, clearAll }: ActiveFilterCh
           },
         ]
       : []),
+    ...(filter.hours
+      ? [
+          {
+            label: tg(filter.hours === "open_at_7" ? "openFromSeven" : "open24Hours"),
+            remove: () => onChange({ ...filter, hours: undefined }),
+          },
+        ]
+      : []),
   ];
 
   if (activeChips.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 pb-3">
+    <div className="mt-2.5 flex flex-wrap items-center gap-2 px-2 pb-3 md:mt-0 md:px-0">
       <span className="text-xs font-semibold text-[var(--foreground-muted)]">{tf("activeLabel")}:</span>
       {activeChips.map((chip) => (
         <button
           key={chip.label}
+          type="button"
           onClick={chip.remove}
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-light)] px-3 py-1 text-xs font-bold text-[var(--accent)] shadow-[0_10px_24px_rgba(200,132,42,0.12)] backdrop-blur-md transition-all hover:-translate-y-px hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] active:scale-95"
         >
@@ -88,6 +96,7 @@ export function ActiveFilterChips({ filter, onChange, clearAll }: ActiveFilterCh
         </button>
       ))}
       <button
+        type="button"
         onClick={clearAll}
         className="cursor-pointer text-xs font-bold text-[var(--foreground-muted)] underline underline-offset-2 transition-colors hover:text-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
       >
