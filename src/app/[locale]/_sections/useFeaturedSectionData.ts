@@ -45,7 +45,7 @@ export function useFeaturedSectionData({
         return getNearbyDiscoveryCafes(filter, locale, { signal });
       }
 
-      return getCafesWithMeta(filter, locale, { signal });
+      return getCafesWithMeta(filter, locale, { signal, fallback: false });
     },
     enabled: shouldFetchCafes,
     staleTime: 30_000,

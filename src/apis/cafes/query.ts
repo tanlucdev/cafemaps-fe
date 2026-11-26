@@ -1,5 +1,6 @@
 import type { CafeFilter } from "@/types/cafe";
 import { AREAS } from "@/types/cafe";
+import { formerProvinceCodeForSlug, provinceCodeForSlug } from "@/constants/provinces";
 import { districtKey, serializeDistricts } from "@/lib/district-filter";
 import { normalizeCafeHoursFilter } from "@/lib/opening-hours";
 import { normalizeCafeLocale } from "./mapper";
@@ -14,6 +15,10 @@ export function buildQuery(filter?: CafeFilter, locale?: string | null): string 
   const params = new URLSearchParams();
   const apiLocale = normalizeCafeLocale(locale);
   params.set("locale", apiLocale);
+  const provinceCode = provinceCodeForSlug(filter?.province);
+  if (provinceCode) params.set("provinceCode", provinceCode);
+  const formerProvinceCode = formerProvinceCodeForSlug(filter?.formerProvince, filter?.province);
+  if (formerProvinceCode) params.set("formerProvinceCode", formerProvinceCode);
   if (filter?.search) params.set("search", filter.search);
   if (filter?.chainId) params.set("chainId", filter.chainId);
   const districts = serializeDistricts(filter?.districts, AREAS);
@@ -44,6 +49,8 @@ export function cafeListQueryKey(filter: CafeFilter, locale: string, authScope =
     "cafes",
     locale,
     authScope,
+    filter.province ?? "",
+    filter.formerProvince ?? "",
     filter.search ?? "",
     filter.chainId ?? "",
     districtKey(filter.districts, AREAS),

@@ -109,6 +109,8 @@ export interface SimilarCafe {
 }
 
 export interface CafeFilter {
+  province?: string;
+  formerProvince?: string;
   districts?: string[];
   city?: string;
   vibes?: string[];

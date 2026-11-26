@@ -233,10 +233,10 @@ export function useGuidedFilter(
   );
 
   const clearAll = useCallback(() => {
-    onChange({});
+    onChange({ province: filter.province, formerProvince: filter.formerProvince });
     setStaged({ vibes: [], purposes: [], tags: [], price: undefined, radiusKm: undefined, hours: undefined });
     setMobileSheetOpen(false);
-  }, [onChange]);
+  }, [filter.province, filter.formerProvince, onChange]);
 
   const activeCount =
     (filter.vibes?.length ?? 0) +

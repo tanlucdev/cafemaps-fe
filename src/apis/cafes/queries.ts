@@ -146,7 +146,9 @@ export async function getNearbyDiscoveryCafes(
   meta: { total: number; page: number; limit: number; totalPages: number; discovery?: DiscoveryMeta };
 }> {
   if (filter.lat == null || filter.lng == null) throw new Error("Nearby discovery requires coordinates");
-  const params = new URLSearchParams(buildQuery(filter, locale).slice(1));
+  const params = new URLSearchParams(
+    buildQuery({ ...filter, province: undefined, formerProvince: undefined }, locale),
+  );
   params.set("lat", String(filter.lat));
   params.set("lng", String(filter.lng));
   params.set("radius", String(filter.radiusKm ?? 2));

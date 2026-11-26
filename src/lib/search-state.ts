@@ -2,6 +2,7 @@ import { AREAS, type CafeFilter, type Vibe } from "@/types/cafe"
 import { normalizeDistricts, parseDistrictParams, serializeDistricts } from "./district-filter"
 import { parseDistrictSearch } from "./district-search"
 import { normalizeCafeHoursFilter } from "./opening-hours"
+import { appendProvinceSearchParams, provinceFiltersFromSearchParams } from "./province-search-state"
 
 export { parseDistrictSearch } from "./district-search"
 export type { DistrictSearchParse } from "./district-search"
@@ -114,6 +115,7 @@ export function filterFromSearchParams(searchParams: SearchParamsReader): CafeFi
   )
 
   return {
+    ...provinceFiltersFromSearchParams(searchParams),
     search: !hasExplicitDistrict && legacyDistrict.matched ? legacyDistrict.search : legacySearch,
     vibes: allVibes.length ? allVibes : undefined,
     purposes: purposes?.length ? purposes : undefined,
@@ -141,6 +143,7 @@ export function sortFromSearchParams(searchParams: SearchParamsReader): SearchSo
 export function buildSearchParams(filter: CafeFilter, sort: SearchSort, page = 1): URLSearchParams {
   const params = new URLSearchParams()
 
+  appendProvinceSearchParams(params, filter)
   if (filter.search) params.set("search", filter.search)
   if (filter.vibes?.length) params.set("vibes", filter.vibes.join(","))
   if (filter.purposes?.length) params.set("purposes", filter.purposes.join(","))
