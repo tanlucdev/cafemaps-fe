@@ -34,6 +34,30 @@ test("listing, searching and fetching a preview preserve the guest quota", async
   await expect(page.getByRole("link", { name: new RegExp(quotaLabel(10)) })).toBeVisible();
 });
 
+test("reopening a cafe shows a detail skeleton while access is checked", async ({ page, cafes }) => {
+  const cafe = cafes[0];
+  await prepareOpens(page.request, [cafe]);
+  let releaseAccess!: () => void;
+  const accessGate = new Promise<void>((resolve) => { releaseAccess = resolve; });
+  await page.route("**/detail-access?*", async (route) => {
+    await accessGate;
+    await route.continue();
+  });
+
+  try {
+    await page.goto(cafePath(cafe));
+    await expect(page.getByRole("article").getByRole("status")).toHaveText("Đang tải chi tiết…");
+    await expect(page.getByRole("heading", { level: 1, name: cafe.name })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Xem tất cả/ })).toHaveCount(0);
+  } finally {
+    releaseAccess();
+  }
+
+  await expectDetail(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await quota(page.request)).toMatchObject({ remaining: 9 });
+});
+
 test("ten guest opens, revisits and reloads, then sign-in prompt", async ({ page, cafes }) => {
   for (const [index, cafe] of cafes.slice(0, 10).entries()) {
     await page.goto(cafePath(cafe));
