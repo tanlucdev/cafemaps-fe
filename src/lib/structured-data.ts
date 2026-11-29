@@ -1,14 +1,8 @@
 import type { Locale } from "@/i18n/routing"
 import { HOME_DESCRIPTION, OG_IMAGE, SITE_NAME, getSiteUrl, localizedPath } from "@/lib/metadata"
 
-type JsonLdValue = Record<string, unknown> | Record<string, unknown>[]
-
 function absoluteUrl(pathname: string) {
   return new URL(pathname, getSiteUrl()).toString()
-}
-
-export function stringifyJsonLd(value: JsonLdValue) {
-  return JSON.stringify(value).replace(/</g, "\\u003c")
 }
 
 export function createHomeJsonLd(locale: Locale) {

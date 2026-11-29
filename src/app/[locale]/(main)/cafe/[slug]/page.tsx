@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { getCafeBySlug } from "@/apis/cafes";
 import { createLocalizedMetadata, getSiteUrl } from "@/lib/metadata";
-import CafeDetailContent from "./_components/CafeDetailContent";
+import { stringifyJsonLd } from "@/lib/json-ld";
+import CafeDetailAccess from "./_components/CafeDetailAccess";
 import CafeDetailLoading from "./_components/CafeDetailLoading";
 import { getSimilarCafes } from "@/apis/chains";
 import CafeCard from "@/components/cafe/CafeCard";
@@ -22,7 +23,7 @@ export const revalidate = 300;
 export const dynamic = "force-dynamic";
 
 function getDescription(cafe: NonNullable<Awaited<ReturnType<typeof getCafeBySlug>>>) {
-  return cafe.oneLiner ?? cafe.description ?? undefined;
+  return cafe.oneLiner ?? undefined;
 }
 
 function getOpenGraphLocale(locale: string) {
@@ -51,7 +52,7 @@ function createCafeJsonLd(
       cafe.closingTime && {
         openingHours: `${cafe.openingTime.slice(0, 5)}-${cafe.closingTime.slice(0, 5)}`,
       }),
-    image: cafe.images,
+    image: cafe.coverImage ?? undefined,
     url: new URL(`/${locale}/cafe/${encodeURIComponent(cafe.slug)}`, getSiteUrl()).toString(),
   };
 }
@@ -113,10 +114,11 @@ async function CafeDetail({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: stringifyJsonLd(jsonLd) }}
       />
-      <CafeDetailContent
-        cafe={cafe}
+      <CafeDetailAccess
+        key={`${locale}:${cafe.id}`}
+        preview={cafe}
         locale={locale}
         aboveReviews={
           similar.length ? (
