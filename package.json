@@ -13,7 +13,8 @@
     "lint:fix": "eslint --fix",
     "test": "node --test --experimental-strip-types src/lib/opening-hours.test.ts src/lib/schemas/auth.test.ts src/components/providers/theme.test.ts src/components/cafe/GuidedFilterBar/near-me-request.test.ts \"src/app/[locale]/(main)/map/map-style.test.ts\" scripts/*.test.mjs",
     "test:agent-readiness": "node --test --experimental-strip-types scripts/community-upload-stability.test.mjs scripts/submission-upload-batch.test.mjs scripts/owner-gallery-limit.test.mjs scripts/owner-intro-word-limit.test.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:e2e": "node scripts/run-cafe-e2e.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
@@ -45,6 +46,7 @@
   },
   "devDependencies": {
     "@eslint/compat": "^2.0.5",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
