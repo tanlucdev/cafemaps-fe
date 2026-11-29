@@ -2,11 +2,11 @@
 
 # Cafe Maps — Frontend (fe-uiux)
 
-Next.js 15.5.15 app với App Router, React 19, TypeScript strict mode.
+Next.js 15.5.15 with the App Router, React 19, and TypeScript in strict mode.
 
 ## Package Manager
 
-**Chỉ dùng `yarn`** — không dùng `npm` hay `npx` để cài package. Không commit `package-lock.json`.
+Use **`yarn` only** to install packages. Keep `package-lock.json` out of version control.
 
 ## Scripts
 
@@ -18,7 +18,7 @@ yarn lint:fix   # ESLint auto-fix
 yarn format     # Prettier format
 ```
 
-## Cấu trúc thư mục
+## Directory Structure
 
 ```
 src/
@@ -38,7 +38,7 @@ src/
 │   └── providers/                  # LenisProvider (smooth scroll context), PageTransition (framer-motion)
 ├── lib/
 │   ├── api.ts                      # apiFetch helper + getCafes/getCafeBySlug/getNearbyCafes/toggleSaveCafe/submitCafe
-│   ├── mock-data.ts                # MOCK_CAFES fallback khi API lỗi
+│   ├── mock-data.ts                # MOCK_CAFES fallback on API errors
 │   ├── utils.ts                    # cn() = clsx + tailwind-merge
 │   ├── hcmc-wards.ts
 │   └── supabase/client.ts|server.ts
@@ -49,34 +49,34 @@ src/
 
 ## Stack & Dependencies
 
-| Mục       | Thư viện                                   |
-| --------- | ------------------------------------------ |
-| Framework | Next.js 16.2.4, React 19                   |
-| i18n      | next-intl ^4.9.1                           |
-| Theming   | next-themes ^0.4.6                         |
-| Animation | framer-motion ^12.38.0, lenis ^1.3.23      |
-| UI Base   | @base-ui/react ^1.4.1, shadcn ^4.5.0       |
-| Styling   | Tailwind CSS v4, CVA, clsx, tailwind-merge |
-| Icons     | lucide-react ^1.11.0                       |
-| Auth/DB   | @supabase/ssr + @supabase/supabase-js      |
+| Category | Library |
+| -------- | ------- |
+| Framework | Next.js 16.2.4, React 19 |
+| i18n | next-intl ^4.9.1 |
+| Theming | next-themes ^0.4.6 |
+| Animation | framer-motion ^12.38.0, lenis ^1.3.23 |
+| UI Base | @base-ui/react ^1.4.1, shadcn ^4.5.0 |
+| Styling | Tailwind CSS v4, CVA, clsx, tailwind-merge |
+| Icons | lucide-react ^1.11.0 |
+| Auth/DB | @supabase/ssr + @supabase/supabase-js |
 
-## Quy ước code
+## Coding Conventions
 
-- **Cursor pointer**: Mọi element có action (button, role="button", clickable div) **phải có `cursor-pointer`** — kể cả `<button>` (browser default không đủ tin cậy với Tailwind reset) và `motion.button`. Bao gồm: modal close, confirm, cancel; folder card, context menu items; filter chips, dropdown options; icon-only buttons.
-- **Path alias**: `@/*` → `./src/*`
-- **Utility**: Dùng `cn()` từ `@/lib/utils` cho conditional classnames
-- **Button**: `buttonVariants({ variant, size })` hoặc `<Button>` component với CVA
-- **Routing**: Luôn prefix locale, dùng `useRouter` và `usePathname` từ `@/i18n/navigation` (không phải `next/navigation` hay `next-intl` trực tiếp) trong client components — đây là locale-aware router được tạo bởi `createNavigation(routing)`
-- **Translations**: `useTranslations()` (client) / `getTranslations()` (server)
-- **Dark mode**: CSS variables `var(--background)`, `var(--foreground)`, `var(--accent)`, v.v.
-- **Images**: Dùng `next/image` với `sizes` prop; chỉ dùng `unoptimized` cho local preview/menu khi cần.
-- **Files**: Tối đa 300 lines; component lớn tách thành `ComponentName/index.tsx`.
-- **Fetch code**: Nằm trong `src/apis/[feature]/index.ts`; không thêm feature API mới vào `src/lib`.
-- **Split code**: Tách `hooks`, `helpers`, `constants` khi file vượt 300 lines hoặc logic được tái sử dụng.
-- **Next docs**: Trước khi chạm Next APIs, kiểm tra installed version và `node_modules/next/dist/docs/`; nếu thiếu thì dùng official Next docs.
-- **Branch names**: Chỉ mô tả nội dung công việc; không thêm ngày kiểu `-20250820`.
+- Apply `cursor-pointer` to every interactive element, including `<button>`, `motion.button`, elements with `role="button"`, and clickable divs. Tailwind's reset can override browser defaults. This includes dialog close, confirm, and cancel buttons, folder cards, context menu items, filter chips, dropdown options, and icon-only buttons.
+- The `@/*` path alias maps to `./src/*`.
+- Use `cn()` from `@/lib/utils` for conditional class names.
+- Use `buttonVariants({ variant, size })` or the CVA-based `<Button>` component.
+- Always include the locale prefix. In client components, import `useRouter` and `usePathname` from `@/i18n/navigation`, which uses `createNavigation(routing)` to preserve the locale.
+- Use `useTranslations()` in client components and `getTranslations()` on the server.
+- Use CSS variables such as `var(--background)`, `var(--foreground)`, and `var(--accent)` for dark mode.
+- Use `next/image` with the `sizes` prop. Reserve `unoptimized` for local previews or menu images that need it.
+- Keep files within 300 lines. Move larger components into `ComponentName/index.tsx`.
+- Place feature API requests in `src/apis/[feature]/index.ts`. Keep `src/lib` for shared utilities.
+- Extract `hooks`, `helpers`, or `constants` when a file exceeds 300 lines or the logic is reused.
+- Before changing Next.js APIs, check the installed version and read `node_modules/next/dist/docs/`. Use the official Next.js docs if the local copy is missing.
+- Choose branch names that describe the work. Omit date suffixes such as `-20250820`.
 
-## Types quan trọng (`src/types/cafe.ts`)
+## Key Types (`src/types/cafe.ts`)
 
 ```ts
 interface Cafe { id, name, slug, address, district, ward, lat, lng,
@@ -85,12 +85,12 @@ interface Cafe { id, name, slug, address, district, ward, lat, lng,
   isPublished, distanceKm, createdAt }
 
 type PriceRange = "under_50k" | "50k_100k" | "100k_150k" | "above_150k"
-// Vibes: yên tĩnh | nhộn nhịp | vintage | hiện đại | thiên nhiên | sáng tạo | lãng mạn | minimalist
-// Purposes: làm việc | học tập | hẹn hò | họp nhóm | chill một mình | gặp bạn bè
-// Areas: 17 quận TP.HCM (Quận 1–12, Bình Thạnh, Gò Vấp, Phú Nhuận, Tân Bình, Tân Phú, Bình Tân, Thủ Đức)
+// Vibes: quiet | lively | vintage | modern | nature | creative | romantic | minimalist
+// Purposes: work | study | date | group meeting | relax alone | meet friends
+// Areas: 17 districts in Ho Chi Minh City (Districts 1–12, Bình Thạnh, Gò Vấp, Phú Nhuận, Tân Bình, Tân Phú, Bình Tân, Thủ Đức)
 ```
 
-## Biến môi trường (`.env.local`)
+## Environment Variables (`.env.local`)
 
 ```
 NEXT_PUBLIC_API_URL=http://localhost:8080/api
@@ -100,10 +100,10 @@ NEXT_PUBLIC_GOOGLE_MAPS_KEY=your-google-maps-key
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-## Lưu ý ESLint
+## ESLint Notes
 
-`react-hooks/set-state-in-effect` **không tồn tại** — đừng dùng. Các pattern sau hoàn toàn hợp lệ và không cần eslint-disable:
+The current rules allow these patterns without an ESLint suppression for `react-hooks/set-state-in-effect`.
 
-- Hydration guard: `useEffect(() => { setMounted(true) }, [])`
-- Đóng menu khi navigate: `useEffect(() => { setMenuOpen(false) }, [pathname])`
-- Sync external lib state: `setLenis(instance)` trong Lenis setup effect
+- Use a hydration guard with `useEffect(() => { setMounted(true) }, [])`.
+- Close a menu on navigation with `useEffect(() => { setMenuOpen(false) }, [pathname])`.
+- Sync external library state with `setLenis(instance)` in the Lenis setup effect.
