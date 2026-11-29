@@ -16,7 +16,7 @@ const copy = {
     freeFeatures: [
       "Tìm, lọc quán và mở chỉ đường",
       "Lưu quán, tạo thư mục và làm quiz",
-      "Đánh dấu và xem danh sách quán đã đi",
+      "Đánh dấu và xem bản đồ quán đã đi",
       "Xem ảnh và menu của 10 quán mỗi tháng",
       "Tạo hẹn cà phê và gửi lời mời",
     ],
@@ -34,7 +34,7 @@ const copy = {
     payment: "Thanh toán một lần, không tự gia hạn",
     preview: "Sắp mở bán",
     supportBody: "Tìm quán và xem lại những quán đã mở vẫn miễn phí. Pass dành cho lúc bạn muốn khám phá thêm ảnh và menu của nhiều quán hơn.",
-    planned: "Dự kiến thêm bản đồ quán đã đi và bình chọn quán cho buổi hẹn.",
+    planned: "Dự kiến thêm bình chọn để cả nhóm chọn quán cho buổi hẹn.",
     backToCafe: "Quay lại quán đang xem",
     owner: "Bạn là chủ quán?",
     ownerDescription: "Dự kiến miễn phí gửi 3 hồ sơ quán mới mỗi tháng để duyệt. Cập nhật hồ sơ đã có vẫn miễn phí.",
@@ -49,7 +49,7 @@ const copy = {
     freeFeatures: [
       "Search, filter and get directions",
       "Save cafés, create folders and take the quiz",
-      "Mark cafés as visited and view your list",
+      "Mark cafés as visited and see them on your map",
       "Explore photos and menus for 10 cafés a month",
       "Create coffee meetups and send invites",
     ],
@@ -67,7 +67,7 @@ const copy = {
     payment: "One-time payment, no automatic renewal",
     preview: "Coming soon",
     supportBody: "Finding cafés and reopening ones you’ve already viewed are free. Get the Pass when you want to explore more photos and menus.",
-    planned: "Planned features include an interactive visited-café map and meetup polls.",
+    planned: "Planned feature: let your group vote on a café for a meetup.",
     backToCafe: "Back to the café",
     owner: "Own a café?",
     ownerDescription: "Proposed free allowance of 3 new café submissions a month. Updates to existing listings stay free.",
@@ -97,10 +97,10 @@ export default async function PricingPage({ params, searchParams }: PageProps) {
   const currency = new Intl.NumberFormat(english ? "en" : "vi", {
     style: "currency",
     currency: "VND",
-    currencyDisplay: "narrowSymbol",
+    currencyDisplay: english ? "code" : "narrowSymbol",
   });
   const [pricing, messages, { cafe }] = await Promise.all([
-    getCafePassPricing().catch(() => null),
+    getCafePassPricing(locale).catch(() => null),
     getTranslations({ locale, namespace: "cafe" }),
     searchParams,
   ]);
@@ -108,6 +108,7 @@ export default async function PricingPage({ params, searchParams }: PageProps) {
     ? `/cafe/${encodeURIComponent(cafe)}`
     : null;
   const launch = pricing && pricing.launchRemaining > 0 ? pricing : null;
+  const displayUsd = english ? pricing?.displayUsd : undefined;
   const number = new Intl.NumberFormat(locale);
   const plans = [
     {
@@ -121,7 +122,8 @@ export default async function PricingPage({ params, searchParams }: PageProps) {
     {
       name: "Cafe Maps Pass",
       description: t.passDescription,
-      price: pricing ? currency.format(launch?.launchPrice ?? pricing.standardPrice) : t.priceUnavailable,
+      price: displayUsd !== undefined ? `$${displayUsd}` :
+        pricing ? currency.format(launch?.launchPrice ?? pricing.standardPrice) : t.priceUnavailable,
       period: pricing ? t.passPeriod : null,
       features: t.passFeatures,
       icon: Ticket,
@@ -197,7 +199,12 @@ export default async function PricingPage({ params, searchParams }: PageProps) {
                   )}
                   {plan.period && <span className="text-sm font-medium text-[var(--foreground-muted)]">{plan.period}</span>}
                 </p>
-                {paid && pricing && (
+                {paid && pricing && displayUsd !== undefined && (
+                  <p className="mt-2 text-sm text-[var(--foreground-muted)]">
+                    {messages("paymentBankAmount", { amount: currency.format(pricing.standardPrice) })}
+                  </p>
+                )}
+                {paid && pricing && pricing.launchLimit > 0 && (
                   <p className="mt-2 text-sm font-semibold tabular-nums text-[var(--focus)] dark:text-[var(--accent)]">
                     {t.launchSold(number.format(pricing.launchLimit - pricing.launchRemaining), number.format(pricing.launchLimit))}
                   </p>

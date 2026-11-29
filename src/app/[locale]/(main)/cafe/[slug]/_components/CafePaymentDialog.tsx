@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { ArrowUpRight, Heart, ScanLine } from "lucide-react";
 import { ApiError } from "@/apis/http";
 import { cafePassPricingQueryKey, completeMockCafeCheckout, getCafeCheckoutStatus, getCafePassPricing, startCafeCheckout } from "@/apis/payments";
@@ -27,18 +27,19 @@ export default function CafePaymentDialog({
 }) {
   const t = useTranslations("cafe");
   const format = useFormatter();
+  const locale = useLocale();
   const [open, setOpen] = useState(true);
   const [now, setNow] = useState(0);
   const checkout = useMutation({
-    mutationFn: startCafeCheckout,
+    mutationFn: () => startCafeCheckout(locale),
     onSuccess: () => setNow(Date.now()),
   });
   const order = checkout.data?.status === "pending" ? checkout.data : null;
   const expiresAt = order ? Date.parse(order.expiresAt) : 0;
   const secondsLeft = checkoutSecondsRemaining(expiresAt, now);
   const { data: pricing } = useQuery({
-    queryKey: cafePassPricingQueryKey,
-    queryFn: ({ signal }) => getCafePassPricing(signal),
+    queryKey: [...cafePassPricingQueryKey, locale],
+    queryFn: ({ signal }) => getCafePassPricing(locale, signal),
     enabled: open && !order,
     staleTime: 0,
     retry: false,
@@ -77,19 +78,23 @@ export default function CafePaymentDialog({
   const unavailable = checkout.error instanceof ApiError && checkout.error.status === 503;
   const offerReserved = checkout.error instanceof ApiError && checkout.error.code === "CAFE_LAUNCH_OFFER_RESERVED";
   const preparing = checkout.error instanceof ApiError && checkout.error.code === "CAFE_CHECKOUT_PREPARING";
+  const localeMismatch = checkout.error instanceof ApiError && checkout.error.code === "CAFE_CHECKOUT_LOCALE_MISMATCH";
   const rateLimited = checkout.error instanceof ApiError && checkout.error.status === 429;
   const expired = Boolean(order && secondsLeft === 0) ||
     payment.data?.status === "expired" || completeMock.data?.status === "expired";
   const showQr = order && secondsLeft > 0 && !expired;
   const price = order?.amount ??
     (pricing && (pricing.launchRemaining > 0 ? pricing.launchPrice : pricing.standardPrice));
-  const amount = price === undefined ? "" : format.number(price, {
+  const bankAmount = price === undefined ? "" : format.number(price, {
     style: "currency",
     currency: "VND",
-    currencyDisplay: "narrowSymbol",
+    currencyDisplay: locale === "en" ? "code" : "narrowSymbol",
   });
+  const displayUsd = order ? order.displayUsd : pricing?.displayUsd;
+  const showUsd = locale === "en" && displayUsd !== undefined;
+  const amount = showUsd ? `$${displayUsd}` : bankAmount;
   const label = requiresLogin ? t("paymentSignIn") :
-    amount ? t("paymentPayAmount", { amount }) : t("paymentStart");
+    bankAmount ? t("paymentPayAmount", { amount: bankAmount }) : t("paymentStart");
   const pricingHref = {
     pathname: "/pricing",
     query: { cafe: cafeSlug },
@@ -124,6 +129,7 @@ export default function CafePaymentDialog({
               {t(showQr ? order.mock ? "paymentMockNotice" : "paymentScan" : "paymentOffer")}
             </Dialog.Description>
             {amount && <p className="mt-3 text-sm font-semibold tabular-nums">{t("paymentPricePeriod", { amount })}</p>}
+            {showUsd && <p className="mt-1 text-sm text-[var(--foreground-muted)]">{t("paymentBankAmount", { amount: bankAmount })}</p>}
             {!showQr && <p className="mt-1 text-sm text-[var(--foreground-muted)]">{t("paymentBenefit")}</p>}
           </header>
 
@@ -137,7 +143,7 @@ export default function CafePaymentDialog({
               <div className="mx-auto w-full max-w-56 rounded-xl bg-white p-1 ring-1 ring-[var(--border)]">
                 <Image
                   src={order.qrImage}
-                  alt={t(order.mock ? "paymentMockQr" : "paymentQrAlt", { amount })}
+                  alt={t(order.mock ? "paymentMockQr" : "paymentQrAlt", { amount: bankAmount })}
                   width={256}
                   height={256}
                   unoptimized
@@ -157,7 +163,7 @@ export default function CafePaymentDialog({
             {expired && t("paymentExpired")}
             {completeMock.isError && t("paymentMockError")}
             {checkout.isError && t(
-              preparing ? "paymentPreparing" : rateLimited ? "paymentRateLimited" :
+              localeMismatch ? "paymentLocaleMismatch" : preparing ? "paymentPreparing" : rateLimited ? "paymentRateLimited" :
               offerReserved ? "paymentOfferReserved" : unavailable ? "paymentUnavailable" : "paymentError",
             )}
           </div>
