@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "@/i18n/navigation";
 import type { CafeFilter as Filter } from "@/types/cafe";
 import {
   buildSearchParams,
@@ -11,8 +12,17 @@ import {
 } from "@/lib/search-state";
 import { MOBILE_PAGE_SIZE, PAGE_SIZE, type ViewMode } from "../featured-section-helpers";
 
-export function useFeaturedSectionState(locale: string, reduceMotion: boolean | null) {
-  const [urlSearchParams, setUrlSearchParams] = useState(() => new URLSearchParams());
+export function useFeaturedSectionState(
+  locale: string,
+  reduceMotion: boolean | null,
+  serverFilter?: Filter,
+) {
+  const router = useRouter();
+  const [urlSearchParams, setUrlSearchParams] = useState(() =>
+    serverFilter
+      ? buildSearchParams(serverFilter, serverFilter.sort ?? "popular", serverFilter.page)
+      : new URLSearchParams(),
+  );
   const [canAnimate, setCanAnimate] = useState(false);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [filter, setFilter] = useState<Filter>(() => filterFromSearchParams(urlSearchParams));
@@ -111,7 +121,15 @@ export function useFeaturedSectionState(locale: string, reduceMotion: boolean | 
     clampPage,
     filter,
     handleFilterChange,
-    handlePageChange: (nextPage: number) => {
+    handlePageChange: (nextPage: number, maxAccessiblePage = Infinity) => {
+      if (nextPage > maxAccessiblePage) {
+        const params = buildSearchParams(filter, sortMode, nextPage);
+        router.push({
+          pathname: "/login",
+          query: { returnUrl: `${window.location.pathname}?${params}` },
+        });
+        return;
+      }
       setAnimationType("fade");
       updateUrl(filter, sortMode, nextPage);
       window.scrollTo({ top: 0, behavior: "smooth" });

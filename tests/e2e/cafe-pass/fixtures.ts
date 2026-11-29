@@ -111,9 +111,9 @@ export const test = base.extend<{ cafes: Cafe[]; buyer: Awaited<ReturnType<typeo
     await provide(context);
   },
   cafes: async ({ request }, provide) => {
-    const response = await checked(await request.get("/api-proxy/cafes?locale=vi&limit=18"));
+    const response = await checked(await request.get("/api-proxy/cafes?locale=vi&limit=15"));
     const { data } = (await response.json()) as { data: Cafe[] };
-    expect(new Set(data.map(({ slug }) => slug)).size).toBe(18);
+    expect(new Set(data.map(({ slug }) => slug)).size).toBe(15);
     await provide(data);
   },
   buyer: async ({ context, cafes }, provide) => {

@@ -115,11 +115,18 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
           locale={locale}
           serverMeta={initialData.meta}
           serverFilter={initialFilter}
+          serverIsMember={Boolean(accessToken && !initialData.meta.discovery)}
           deferData={false}
           recentlyViewed={recentlyViewed}
         />
       ) : (
-        <FeaturedSection cafes={[]} locale={locale} deferData recentlyViewed={recentlyViewed} />
+        <FeaturedSection
+          cafes={[]}
+          locale={locale}
+          serverFilter={initialFilter}
+          deferData
+          recentlyViewed={recentlyViewed}
+        />
       )}
       {!urlSearchParams.toString() && <ChainsSection locale={locale} />}
       {/* <HomeSeoContent locale={locale} /> */}

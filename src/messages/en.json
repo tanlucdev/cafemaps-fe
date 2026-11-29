@@ -1286,6 +1286,7 @@
     "prev": "Previous",
     "next": "Next",
     "goToPage": "Go to page",
+    "signInRequired": "Sign in to view this page",
     "showing": "Showing {from}–{to} of {total} cafés",
     "page": "Page {current} of {total}"
   },
