@@ -58,6 +58,15 @@ test("reopening a cafe shows a detail skeleton while access is checked", async (
   expect(await quota(page.request)).toMatchObject({ remaining: 9 });
 });
 
+test("missing cafe pages stay out of search results", async ({ request }) => {
+  const url = "/vi/cafe/cafe-pass-e2e-missing-slug";
+  const crawler = await request.get(url, { headers: { "user-agent": "Googlebot" } });
+  expect(crawler.status()).toBe(404);
+
+  const streamed = await request.get(url);
+  expect(await streamed.text()).toContain('<meta name="robots" content="noindex"');
+});
+
 test("ten guest opens, revisits and reloads, then sign-in prompt", async ({ page, cafes }) => {
   for (const [index, cafe] of cafes.slice(0, 10).entries()) {
     await page.goto(cafePath(cafe));

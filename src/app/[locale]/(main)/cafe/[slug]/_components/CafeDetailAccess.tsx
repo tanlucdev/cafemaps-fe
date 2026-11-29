@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError, cafeDetailQuotaKey, openCafeDetail } from "@/apis/cafes";
 import { Button, buttonVariants } from "@/components/ui/Button";
-import SmartGallery from "@/components/SmartGallery";
 import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys";
 import { Link } from "@/i18n/navigation";
 import { getAuthUser, saveAuthReturnUrl } from "@/lib/auth-client";
@@ -15,11 +14,13 @@ import CafeDetailLoading from "./CafeDetailLoading";
 import CafePaymentDialog from "./CafePaymentDialog";
 
 export default function CafeDetailAccess({
+  slug,
   preview,
   locale,
   aboveReviews,
 }: {
-  preview: Cafe;
+  slug: string;
+  preview: ReactNode;
   locale: string;
   aboveReviews?: ReactNode;
 }) {
@@ -27,7 +28,6 @@ export default function CafeDetailAccess({
   const [detail, setDetail] = useState<Cafe | null>(null);
   const [status, setStatus] = useState<"loading" | "login" | "guest-quota" | "quota" | "cookie" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
-  const slug = preview.slug;
   const queryClient = useQueryClient();
 
   const retry = useCallback(() => {
@@ -110,17 +110,7 @@ export default function CafeDetailAccess({
 
   return (
     <article className="mx-auto max-w-[960px] space-y-5 px-4 pt-24 pb-24 sm:px-6 lg:px-10">
-      <h1 className="text-3xl font-black">{preview.name}</h1>
-      {preview.address && <p className="text-[var(--foreground-muted)]">{preview.address}</p>}
-      {preview.oneLiner && <p>{preview.oneLiner}</p>}
-      {preview.coverImage && (
-        <SmartGallery
-          images={[preview.coverImage]}
-          orientations={[]}
-          coverImageCrop={preview.coverImageCrop}
-          cafeName={preview.name}
-        />
-      )}
+      {preview}
       <div role="status">
         {status === "quota" && t("detailQuota")}
         {status === "cookie" && t("detailCookie")}
@@ -132,7 +122,7 @@ export default function CafeDetailAccess({
         </Link>
       )}
       {(status === "quota" || status === "guest-quota") && (
-        <CafePaymentDialog key={status} cafeSlug={preview.slug} requiresLogin={status === "guest-quota"} onPaid={retry} />
+        <CafePaymentDialog key={status} cafeSlug={slug} requiresLogin={status === "guest-quota"} onPaid={retry} />
       )}
       {(status === "cookie" || status === "failed") && (
         <Button type="button" onClick={retry}>{t("detailRetry")}</Button>
