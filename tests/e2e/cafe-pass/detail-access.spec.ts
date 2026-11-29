@@ -52,13 +52,37 @@ test("guest discovery redirects locked page requests and returns after sign-in",
   await expectLoginForPageThree();
 
   const account = await register(request);
+  const clientListings: string[] = [];
+  page.on("request", (req) => {
+    if (new URL(req.url()).pathname === "/api-proxy/cafes") clientListings.push(req.url());
+  });
   await page.locator('input[type="email"]').fill(account.email);
   await page.locator('input[autocomplete="current-password"]').fill(account.password);
   await page.locator("form").getByRole("button", { name: "Vào thôi", exact: true }).click();
   await expect(page).toHaveURL("/vi?sort=rating&page=3");
+  await expect(page.getByRole("button", { name: "Tài khoản" })).toBeVisible();
   await expect(cards).toHaveCount(9);
   await expect(lockedCards).toHaveCount(0);
   await expect(nextPage).toBeEnabled();
+  expect(clientListings).toEqual([]);
+});
+
+test("chain pagination previews fifteen branches and recognizes the signed-in session", async ({ page }) => {
+  const path = "/vi/chains/playwright-cafe-chain?page=2";
+  const cards = page.locator('a[href^="/vi/cafe/"]:visible').filter({
+    has: page.getByRole("heading", { level: 3 }),
+  });
+  const locked = page.getByRole("link", { name: "Đăng nhập để xem thêm quán hợp gu" });
+
+  await page.goto(path);
+  await expect(cards).toHaveCount(3);
+  await expect(locked).toHaveCount(3);
+  await expect(locked.first()).toHaveAttribute("href", /\/login\?returnUrl=.*page%3D2/);
+
+  await register(page.request);
+  await page.reload();
+  await expect(cards).toHaveCount(6);
+  await expect(locked).toHaveCount(0);
 });
 
 test("listing, searching and fetching a preview preserve the guest quota", async ({

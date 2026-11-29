@@ -171,6 +171,14 @@ try {
     END $$;
     SELECT next_reconcile_at FROM cafe_detail_payments LIMIT 0;
     DELETE FROM cafe_detail_payments WHERE payment_link_id LIKE 'mock:%';
+    WITH test_chain AS (
+      INSERT INTO chains (name, slug) VALUES ('Playwright Cafe Chain', 'playwright-cafe-chain')
+      RETURNING id
+    )
+    UPDATE cafes SET chain_id = (SELECT id FROM test_chain)
+    WHERE id IN (
+      SELECT id FROM cafes WHERE is_published AND NOT is_hidden ORDER BY id LIMIT 18
+    );
   `,
   );
 

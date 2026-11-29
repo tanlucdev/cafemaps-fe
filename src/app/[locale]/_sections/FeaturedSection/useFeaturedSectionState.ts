@@ -12,9 +12,17 @@ import {
 } from "@/lib/search-state";
 import { MOBILE_PAGE_SIZE, PAGE_SIZE, type ViewMode } from "../featured-section-helpers";
 
-export function useFeaturedSectionState(locale: string, reduceMotion: boolean | null) {
+export function useFeaturedSectionState(
+  locale: string,
+  reduceMotion: boolean | null,
+  serverFilter?: Filter,
+) {
   const router = useRouter();
-  const [urlSearchParams, setUrlSearchParams] = useState(() => new URLSearchParams());
+  const [urlSearchParams, setUrlSearchParams] = useState(() =>
+    serverFilter
+      ? buildSearchParams(serverFilter, serverFilter.sort ?? "popular", serverFilter.page)
+      : new URLSearchParams(),
+  );
   const [canAnimate, setCanAnimate] = useState(false);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [filter, setFilter] = useState<Filter>(() => filterFromSearchParams(urlSearchParams));

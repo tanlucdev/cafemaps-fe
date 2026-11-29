@@ -20,7 +20,6 @@ import {
   type ServerMeta,
 } from "../featured-section-helpers";
 import { useFeaturedSectionData } from "../useFeaturedSectionData";
-import { useMinimumLoading } from "../useMinimumLoading";
 import { useFeaturedSectionState } from "./useFeaturedSectionState";
 import RecentlyViewedRail from "../RecentlyViewedRail";
 
@@ -30,6 +29,7 @@ interface FeaturedSectionProps {
   districts?: string[];
   serverMeta?: ServerMeta;
   serverFilter?: Filter;
+  serverIsMember?: boolean;
   deferData?: boolean;
   recentlyViewed?: RecentlyViewedCafe[];
 }
@@ -40,6 +40,7 @@ export default function FeaturedSection({
   districts,
   serverMeta,
   serverFilter,
+  serverIsMember,
   deferData = false,
   recentlyViewed = [],
 }: FeaturedSectionProps) {
@@ -63,7 +64,7 @@ export default function FeaturedSection({
     setSearchInput,
     sortMode,
     viewMode,
-  } = useFeaturedSectionState(locale, reduceMotion);
+  } = useFeaturedSectionState(locale, reduceMotion, serverFilter);
   const queryFilter = useMemo(
     () => ({ ...filter, page, limit: pageSize, sort: sortMode }),
     [filter, page, pageSize, sortMode],
@@ -76,9 +77,10 @@ export default function FeaturedSection({
       filter: queryFilter,
       locale,
       serverFilter,
+      serverIsMember,
       serverMeta,
     });
-  const dataLoading = useMinimumLoading(shouldFetchCafes && cafesQuery.isFetching, 900);
+  const dataLoading = shouldFetchCafes && cafesQuery.isPending && !dataError;
 
   const filtered = useMemo(() => {
     if (activeMeta) return activeCafes;
