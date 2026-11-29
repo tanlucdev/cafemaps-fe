@@ -5,7 +5,6 @@ import { getCafeBySlug } from "@/apis/cafes";
 import { createLocalizedMetadata, getSiteUrl } from "@/lib/metadata";
 import { stringifyJsonLd } from "@/lib/json-ld";
 import CafeDetailAccess from "./_components/CafeDetailAccess";
-import CafeDetailLoading from "./_components/CafeDetailLoading";
 import { getSimilarCafes } from "@/apis/chains";
 import CafeCard from "@/components/cafe/CafeCard";
 
@@ -89,68 +88,55 @@ export default async function CafeDetailPage({ params }: PageProps) {
   const cafe = await getCafe(slug, locale);
 
   return (
-    <Suspense fallback={<CafeDetailLoading />}>
-      <CafeDetail cafe={cafe} locale={locale} />
-    </Suspense>
-  );
-}
-
-async function CafeDetail({
-  cafe,
-  locale,
-}: {
-  cafe: NonNullable<Awaited<ReturnType<typeof getCafeBySlug>>>;
-  locale: string;
-}) {
-  const jsonLd = createCafeJsonLd(cafe, locale);
-  let similar = [] as Awaited<ReturnType<typeof getSimilarCafes>>;
-  try {
-    similar = await getSimilarCafes(cafe.slug, locale);
-  } catch {
-    similar = [];
-  }
-
-  return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: stringifyJsonLd(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: stringifyJsonLd(createCafeJsonLd(cafe, locale)) }}
       />
       <CafeDetailAccess
         key={`${locale}:${cafe.id}`}
         preview={cafe}
         locale={locale}
         aboveReviews={
-          similar.length ? (
-            <section className="mx-auto mt-8 w-full max-w-full">
-              <h2 className="mb-4 text-2xl font-black">
-                {locale === "vi" ? "Gợi ý cùng vibe" : "Similar vibe"}
-              </h2>
-              <div className="similar-marquee" tabIndex={0}>
-                <div className="similar-marquee-track flex flex-nowrap">
-                  {[false, true].map((duplicate) => (
-                    <div
-                      key={duplicate ? "similar-copy" : "similar-original"}
-                      className="similar-marquee-group"
-                      aria-hidden={duplicate || undefined}
-                      inert={duplicate || undefined}
-                    >
-                      {similar.map((item, index) => (
-                        <div key={`${duplicate ? "copy-" : ""}${item.cafe.id}`} className="similar-marquee-card">
-                          <CafeCard cafe={item.cafe} locale={locale} index={index} mobileCompact />
-                          <p className="mt-2 text-xs font-bold text-[var(--foreground-muted)]">
-                            {locale === "vi" ? `Cùng vibe ${item.matchedVibe}` : `Same vibe: ${item.matchedVibe}`}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-          ) : null
+          <Suspense fallback={null}>
+            <SimilarCafes slug={cafe.slug} locale={locale} />
+          </Suspense>
         }
       />
     </>
+  );
+}
+
+async function SimilarCafes({ slug, locale }: { slug: string; locale: string }) {
+  const similar = await getSimilarCafes(slug, locale).catch(() => []);
+  if (!similar.length) return null;
+
+  return (
+    <section className="mx-auto mt-8 w-full max-w-full">
+      <h2 className="mb-4 text-2xl font-black">
+        {locale === "vi" ? "Gợi ý cùng vibe" : "Similar vibe"}
+      </h2>
+      <div className="similar-marquee" tabIndex={0}>
+        <div className="similar-marquee-track flex flex-nowrap">
+          {[false, true].map((duplicate) => (
+            <div
+              key={duplicate ? "similar-copy" : "similar-original"}
+              className="similar-marquee-group"
+              aria-hidden={duplicate || undefined}
+              inert={duplicate || undefined}
+            >
+              {similar.map((item, index) => (
+                <div key={`${duplicate ? "copy-" : ""}${item.cafe.id}`} className="similar-marquee-card">
+                  <CafeCard cafe={item.cafe} locale={locale} index={index} mobileCompact />
+                  <p className="mt-2 text-xs font-bold text-[var(--foreground-muted)]">
+                    {locale === "vi" ? `Cùng vibe ${item.matchedVibe}` : `Same vibe: ${item.matchedVibe}`}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

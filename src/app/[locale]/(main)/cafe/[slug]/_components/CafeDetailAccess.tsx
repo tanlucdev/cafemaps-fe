@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { getAuthUser, saveAuthReturnUrl } from "@/lib/auth-client";
 import type { Cafe } from "@/types/cafe";
 import CafeDetailContent from "./CafeDetailContent";
+import CafeDetailLoading from "./CafeDetailLoading";
 import CafePaymentDialog from "./CafePaymentDialog";
 
 export default function CafeDetailAccess({
@@ -103,6 +104,10 @@ export default function CafeDetailAccess({
     return <CafeDetailContent cafe={detail} locale={locale} aboveReviews={aboveReviews} />;
   }
 
+  if (status === "loading") {
+    return <CafeDetailLoading label={t("detailOpening")} />;
+  }
+
   return (
     <article className="mx-auto max-w-[960px] space-y-5 px-4 pt-24 pb-24 sm:px-6 lg:px-10">
       <h1 className="text-3xl font-black">{preview.name}</h1>
@@ -117,7 +122,6 @@ export default function CafeDetailAccess({
         />
       )}
       <div role="status">
-        {status === "loading" && t("detailOpening")}
         {status === "quota" && t("detailQuota")}
         {status === "cookie" && t("detailCookie")}
         {status === "failed" && t("detailFailed")}
