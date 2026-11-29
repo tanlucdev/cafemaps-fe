@@ -211,7 +211,7 @@ export default function FeaturedSection({
           total={total}
           ts={ts}
           viewMode={viewMode}
-          onPageChange={handlePageChange}
+          onPageChange={(nextPage) => handlePageChange(nextPage, maxAccessiblePage)}
           onRetry={() => void cafesQuery.refetch()}
         />
         <RecentlyViewedRail items={recentlyViewed} locale={locale} />

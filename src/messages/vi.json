@@ -1414,6 +1414,7 @@
     "prev": "Trang trước",
     "next": "Trang sau",
     "goToPage": "Đến trang",
+    "signInRequired": "Đăng nhập để xem trang này",
     "showing": "Hiển thị {from}–{to} trong {total} quán",
     "page": "Trang {current} / {total}"
   },

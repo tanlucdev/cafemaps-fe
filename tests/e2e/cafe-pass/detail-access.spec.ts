@@ -9,6 +9,58 @@ import {
   test,
 } from "./fixtures";
 
+test("guest discovery redirects locked page requests and returns after sign-in", async ({ page, request }) => {
+  const cards = page.locator('a[href^="/vi/cafe/"]:visible').filter({
+    has: page.getByRole("heading", { level: 3 }),
+  });
+  const lockedCards = page.getByRole("link", { name: "Đăng nhập để xem thêm quán hợp gu" });
+  const nextPage = page.getByRole("button", { name: "Trang sau" });
+
+  await page.goto("/vi?sort=rating");
+  await expect(page.getByRole("link", { name: new RegExp(quotaLabel(10)) })).toBeVisible();
+  await expect(cards).toHaveCount(9);
+  await nextPage.click();
+  await expect(cards).toHaveCount(6);
+  await expect(lockedCards).toHaveCount(3);
+  await expect(nextPage).toHaveAccessibleDescription("Đăng nhập để xem trang này");
+  await expect(page.getByText(/Hiển thị 10–15 trong/)).toBeVisible();
+
+  await page.goto("/vi?sort=rating&page=3");
+  await expect(cards).toHaveCount(0);
+  await expect(lockedCards).toHaveCount(9);
+  await expect(lockedCards.first()).toHaveAttribute("href", /\/login\?returnUrl=.*page%3D3/);
+  const response = await page.request.get("/api-proxy/cafes?page=3&limit=9");
+  expect(response.ok()).toBeTruthy();
+  expect(await response.json()).toMatchObject({ data: [], meta: { discovery: { previewTotal: 15 } } });
+  expect(await quota(page.request)).toEqual({ status: "limited", remaining: 10, limit: 10 });
+
+  await page.goto("/vi?sort=rating&page=2");
+  const expectLoginForPageThree = () =>
+    expect(page).toHaveURL((url) =>
+      url.pathname.endsWith("/login") && url.searchParams.get("returnUrl") === "/vi?sort=rating&page=3",
+    );
+  await expect(page.getByRole("link", { name: new RegExp(quotaLabel(10)) })).toBeVisible();
+  await nextPage.click();
+  await expectLoginForPageThree();
+  await page.goBack();
+  await page.getByRole("button", { name: "3", exact: true }).click();
+  await expectLoginForPageThree();
+  await page.goBack();
+  const jump = page.getByRole("textbox", { name: "Đến trang" });
+  await jump.fill("3");
+  await jump.press("Enter");
+  await expectLoginForPageThree();
+
+  const account = await register(request);
+  await page.locator('input[type="email"]').fill(account.email);
+  await page.locator('input[autocomplete="current-password"]').fill(account.password);
+  await page.locator("form").getByRole("button", { name: "Vào thôi", exact: true }).click();
+  await expect(page).toHaveURL("/vi?sort=rating&page=3");
+  await expect(cards).toHaveCount(9);
+  await expect(lockedCards).toHaveCount(0);
+  await expect(nextPage).toBeEnabled();
+});
+
 test("listing, searching and fetching a preview preserve the guest quota", async ({
   page,
   cafes,

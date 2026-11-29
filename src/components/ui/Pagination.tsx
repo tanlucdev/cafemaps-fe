@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface PaginationProps {
@@ -10,6 +10,7 @@ interface PaginationProps {
   total: number;
   limit: number;
   maxAccessiblePage?: number;
+  visibleCount?: number;
   onPageChange: (page: number) => void;
 }
 
@@ -18,6 +19,7 @@ export default function Pagination({
   total,
   limit,
   maxAccessiblePage,
+  visibleCount,
   onPageChange,
 }: PaginationProps) {
   const t = useTranslations("pagination");
@@ -32,20 +34,22 @@ export default function Pagination({
   if (totalPages <= 1) return null;
 
   const from = (page - 1) * limit + 1;
-  const to = Math.min(page * limit, total);
+  const to = Math.min(from + (visibleCount ?? limit) - 1, total);
+  const signInLabel = t("signInRequired");
+  const isLocked = (target: number) => target > accessiblePages && target <= totalPages;
 
   function changePage(nextPage: number) {
-    if (nextPage !== page && nextPage >= 1 && nextPage <= accessiblePages) onPageChange(nextPage);
+    if (nextPage !== page && nextPage >= 1 && nextPage <= totalPages) onPageChange(nextPage);
   }
 
-  function submitPage() {
+  function submitPage(allowLocked: boolean) {
     if (!/^[1-9]\d*$/.test(pageInput)) {
       setPageInput(String(page));
       return;
     }
 
     const nextPage = Number(pageInput);
-    if (!Number.isSafeInteger(nextPage) || nextPage > accessiblePages) {
+    if (!Number.isSafeInteger(nextPage) || nextPage > (allowLocked ? totalPages : accessiblePages)) {
       setPageInput(String(page));
       return;
     }
@@ -69,15 +73,18 @@ export default function Pagination({
 
   return (
     <nav className="flex flex-col items-center gap-3 pt-7 pb-4" aria-label="Pagination">
-      <p className="text-xs font-bold text-[var(--foreground-muted)]">
-        {t("showing", { from, to, total })}
-      </p>
+      {to >= from && (
+        <p className="text-xs font-bold text-[var(--foreground-muted)]">
+          {t("showing", { from, to, total })}
+        </p>
+      )}
 
       <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[var(--border)] bg-[var(--surface)]/78 p-1.5 shadow-[var(--shadow-sm)] backdrop-blur-md">
         <button
           onClick={() => changePage(page - 1)}
           disabled={page === 1}
           aria-label={t("prev")}
+          title={isLocked(page - 1) ? signInLabel : undefined}
           className={cn(
             "flex size-10 shrink-0 items-center justify-center rounded-full border text-sm font-bold shadow-[var(--shadow-sm)] backdrop-blur-md transition-all focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] sm:w-auto sm:px-4",
             page === 1
@@ -85,7 +92,7 @@ export default function Pagination({
               : "cursor-pointer border-[var(--border)] bg-[var(--surface-raised)]/70 text-[var(--foreground-muted)] hover:-translate-y-px hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent)]",
           )}
         >
-          <ChevronLeft size={16} />
+          {isLocked(page - 1) ? <LockKeyhole size={14} aria-hidden="true" /> : <ChevronLeft size={16} />}
           <span className="hidden sm:inline">{t("prev")}</span>
         </button>
 
@@ -101,35 +108,37 @@ export default function Pagination({
             <button
               key={p}
               onClick={() => changePage(p)}
-              disabled={p > accessiblePages}
               aria-current={p === page ? "page" : undefined}
+              title={p > accessiblePages ? signInLabel : undefined}
               className={cn(
-                "size-10 shrink-0 cursor-pointer rounded-full border text-sm font-black shadow-[var(--shadow-sm)] backdrop-blur-md transition-all focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]",
+                "flex size-10 shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-full border text-sm font-black shadow-[var(--shadow-sm)] backdrop-blur-md transition-all focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]",
                 p === page
                   ? "border-[var(--accent)] bg-[var(--accent)] text-white shadow-[0_12px_28px_rgba(200,132,42,0.20)]"
                   : p > accessiblePages
-                    ? "cursor-not-allowed border-[var(--border)] bg-[var(--surface-raised)]/36 text-[var(--foreground-muted)]/40"
+                    ? "border-[var(--border)] bg-[var(--surface-raised)]/70 text-[var(--foreground-muted)] hover:border-[var(--accent)]"
                     : "border-[var(--border)] bg-[var(--surface-raised)]/70 text-[var(--foreground-muted)] hover:-translate-y-px hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent)]",
               )}
             >
               {p}
+              {p > accessiblePages && <LockKeyhole size={10} aria-hidden="true" />}
             </button>
           ),
         )}
 
         <button
           onClick={() => changePage(page + 1)}
-          disabled={page >= accessiblePages}
+          disabled={page >= totalPages}
           aria-label={t("next")}
+          title={isLocked(page + 1) ? signInLabel : undefined}
           className={cn(
             "flex size-10 shrink-0 items-center justify-center rounded-full border text-sm font-bold shadow-[var(--shadow-sm)] backdrop-blur-md transition-all focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] sm:w-auto sm:px-4",
-            page >= accessiblePages
+            page >= totalPages
               ? "cursor-not-allowed border-[var(--border)] bg-[var(--surface-raised)]/36 text-[var(--foreground-muted)]/40"
               : "cursor-pointer border-[var(--border)] bg-[var(--surface-raised)]/70 text-[var(--foreground-muted)] hover:-translate-y-px hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent)]",
           )}
         >
           <span className="hidden sm:inline">{t("next")}</span>
-          <ChevronRight size={16} />
+          {isLocked(page + 1) ? <LockKeyhole size={14} aria-hidden="true" /> : <ChevronRight size={16} />}
         </button>
       </div>
 
@@ -138,7 +147,7 @@ export default function Pagination({
           className="flex h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-raised)]/70 py-1 pr-2 pl-3 text-sm font-bold text-[var(--foreground-muted)] shadow-[var(--shadow-sm)]"
           onSubmit={(event) => {
             event.preventDefault();
-            submitPage();
+            submitPage(true);
           }}
         >
           <label htmlFor="pagination-page">{t("goToPage")}</label>
@@ -148,7 +157,7 @@ export default function Pagination({
             inputMode="numeric"
             value={pageInput}
             onChange={(event) => setPageInput(event.target.value)}
-            onBlur={submitPage}
+            onBlur={() => submitPage(false)}
             className="h-9 w-11 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 text-center text-[16px] font-black text-[var(--foreground)] outline-none transition-colors focus:!rounded-full focus:!border-[#8f5a16] focus:!shadow-none focus:!ring-0 focus-visible:!rounded-full focus-visible:!border-[#8f5a16] focus-visible:!outline-none lg:text-sm"
           />
           <span aria-hidden="true">/ {totalPages}</span>
