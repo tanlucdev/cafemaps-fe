@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
-import { ArrowUpRight, Coffee, Heart, ScanLine } from "lucide-react";
+import { ArrowUpRight, Heart, ScanLine } from "lucide-react";
 import { ApiError } from "@/apis/http";
 import { cafePassPricingQueryKey, completeMockCafeCheckout, getCafeCheckoutStatus, getCafePassPricing, startCafeCheckout } from "@/apis/payments";
 import { checkoutSecondsRemaining, paymentStatusInterval } from "@/apis/payments/checkout-timing";
@@ -18,14 +18,10 @@ const primaryAction = "min-h-11 rounded-full bg-[var(--accent)] px-4 font-bold t
 
 export default function CafePaymentDialog({
   cafeSlug,
-  cafeName,
-  coverImage,
   requiresLogin,
   onPaid,
 }: {
   cafeSlug: string;
-  cafeName: string;
-  coverImage?: string | null;
   requiresLogin: boolean;
   onPaid: () => void;
 }) {
@@ -127,30 +123,14 @@ export default function CafePaymentDialog({
             <Dialog.Description className="mt-2 text-sm leading-relaxed text-[var(--foreground-muted)]">
               {t(showQr ? order.mock ? "paymentMockNotice" : "paymentScan" : "paymentOffer")}
             </Dialog.Description>
+            {amount && <p className="mt-3 text-sm font-semibold tabular-nums">{t("paymentPricePeriod", { amount })}</p>}
+            {!showQr && <p className="mt-1 text-sm text-[var(--foreground-muted)]">{t("paymentBenefit")}</p>}
           </header>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2.5">
-            <div className="relative grid size-13 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--accent-light)] text-[var(--foreground)]">
-              {coverImage ? (
-                <Image src={coverImage} alt="" fill sizes="52px" unoptimized className="object-cover" />
-              ) : (
-                <Coffee size={20} aria-hidden />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs text-[var(--foreground-muted)]" title={cafeName}>{cafeName}</p>
-              <p className="mt-0.5 text-sm font-extrabold">Cafe Maps Pass</p>
-              {amount && <p className="mt-0.5 text-sm font-semibold tabular-nums">{t("paymentPricePeriod", { amount })}</p>}
-              {!showQr && <p className="mt-0.5 text-xs text-[var(--foreground-muted)]">{t("paymentBenefit")}</p>}
-            </div>
-          </div>
-
-          {!showQr && (
-            <p className="flex items-start gap-2 text-sm leading-relaxed text-[var(--foreground-muted)]">
-              <Heart size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden />
-              {t("paymentSupport")}
-            </p>
-          )}
+          <p className="flex items-start gap-2 text-sm leading-relaxed text-[var(--foreground-muted)]">
+            <Heart size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden />
+            {t("paymentSupport")}
+          </p>
 
           {showQr && (
             <div className="rounded-2xl bg-[var(--accent-light)] px-3 py-3 text-center">
