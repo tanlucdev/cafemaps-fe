@@ -1,21 +1,28 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
-import { getCafeBySlug } from "@/apis/cafes";
+import { ApiError, getCafeBySlug } from "@/apis/cafes";
 import { createLocalizedMetadata, getSiteUrl } from "@/lib/metadata";
 import { stringifyJsonLd } from "@/lib/json-ld";
 import CafeDetailAccess from "./_components/CafeDetailAccess";
 import { getSimilarCafes } from "@/apis/chains";
 import CafeCard from "@/components/cafe/CafeCard";
+import SmartGallery from "@/components/SmartGallery";
 
 interface PageProps {
   params: Promise<{ locale: string; slug: string }>;
 }
 
 const getCafe = cache(async (slug: string, locale: string) => {
-  const cafe = await getCafeBySlug(slug, locale, { fallback: false });
-  if (!cafe) notFound();
-  return cafe;
+  try {
+    return await getCafeBySlug(slug, locale, { fallback: false });
+  } catch (error) {
+    console.warn("Cafe preview unavailable", {
+      slug,
+      status: error instanceof ApiError ? error.status : undefined,
+    });
+    return undefined;
+  }
 });
 
 export const revalidate = 300;
@@ -59,6 +66,8 @@ function createCafeJsonLd(
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, slug } = await params;
   const cafe = await getCafe(slug, locale);
+  if (cafe === null) notFound();
+  if (!cafe) return { robots: { index: false } };
 
   return {
     ...createLocalizedMetadata({
@@ -85,21 +94,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CafeDetailPage({ params }: PageProps) {
   const { locale, slug } = await params;
-  const cafe = await getCafe(slug, locale);
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: stringifyJsonLd(createCafeJsonLd(cafe, locale)) }}
-      />
+      <Suspense fallback={null}>
+        <CafeStructuredData slug={slug} locale={locale} />
+      </Suspense>
       <CafeDetailAccess
-        key={`${locale}:${cafe.id}`}
-        preview={cafe}
+        key={`${locale}:${slug}`}
+        slug={slug}
         locale={locale}
+        preview={
+          <Suspense fallback={null}>
+            <CafePreview slug={slug} locale={locale} />
+          </Suspense>
+        }
         aboveReviews={
           <Suspense fallback={null}>
-            <SimilarCafes slug={cafe.slug} locale={locale} />
+            <SimilarCafes slug={slug} locale={locale} />
           </Suspense>
         }
       />
@@ -107,8 +119,36 @@ export default async function CafeDetailPage({ params }: PageProps) {
   );
 }
 
+async function CafeStructuredData({ slug, locale }: { slug: string; locale: string }) {
+  const cafe = await getCafe(slug, locale);
+  if (!cafe) return null;
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: stringifyJsonLd(createCafeJsonLd(cafe, locale)) }}
+    />
+  );
+}
+
+async function CafePreview({ slug, locale }: { slug: string; locale: string }) {
+  const cafe = await getCafe(slug, locale);
+  if (!cafe) return null;
+  return (
+    <>
+      <h1 className="text-3xl font-black">{cafe.name}</h1>
+      {cafe.address && <p className="text-[var(--foreground-muted)]">{cafe.address}</p>}
+      {cafe.oneLiner && <p>{cafe.oneLiner}</p>}
+      {cafe.coverImage && (
+        <SmartGallery images={[cafe.coverImage]} coverImageCrop={cafe.coverImageCrop} cafeName={cafe.name} />
+      )}
+    </>
+  );
+}
+
 async function SimilarCafes({ slug, locale }: { slug: string; locale: string }) {
-  const similar = await getSimilarCafes(slug, locale).catch(() => []);
+  const cafe = await getCafe(slug, locale);
+  if (!cafe) return null;
+  const similar = await getSimilarCafes(cafe.slug, locale).catch(() => []);
   if (!similar.length) return null;
 
   return (
