@@ -203,7 +203,8 @@
   },
   "cafe": {
     "paymentScanTitle": "Scan to pay",
-    "paymentExpiresTime": "QR valid until {time} (Vietnam time)",
+    "paymentExpiresTime": "QR expires in {time}",
+    "paymentRenewQr": "Create a new QR code",
     "paymentPayAmount": "Pay {amount}",
     "paymentPricePeriod": "{amount} / 30 days",
     "paymentBenefit": "Browse more photos and menus without limits.",
@@ -220,6 +221,8 @@
     "paymentStart": "Get Cafe Maps Pass",
     "paymentLater": "Maybe later",
     "paymentCreating": "Creating QR code…",
+    "paymentPreparing": "Your checkout is being prepared. Please try again shortly.",
+    "paymentRateLimited": "You've created several QR codes in a short time. Please try again later.",
     "paymentScan": "Scan the QR with your banking app.",
     "paymentQrAlt": "PayOS QR code for {amount}",
     "paymentPending": "The café will open as soon as we confirm payment.",

@@ -8,7 +8,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { ArrowUpRight, Coffee, Heart, ScanLine } from "lucide-react";
 import { ApiError } from "@/apis/http";
 import { cafePassPricingQueryKey, completeMockCafeCheckout, getCafeCheckoutStatus, getCafePassPricing, startCafeCheckout } from "@/apis/payments";
-import { paymentStatusInterval } from "@/apis/payments/status-polling";
+import { checkoutSecondsRemaining, paymentStatusInterval } from "@/apis/payments/checkout-timing";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
 import { saveAuthReturnUrl } from "@/lib/auth-client";
@@ -32,8 +32,14 @@ export default function CafePaymentDialog({
   const t = useTranslations("cafe");
   const format = useFormatter();
   const [open, setOpen] = useState(true);
-  const checkout = useMutation({ mutationFn: startCafeCheckout });
+  const [now, setNow] = useState(0);
+  const checkout = useMutation({
+    mutationFn: startCafeCheckout,
+    onSuccess: () => setNow(Date.now()),
+  });
   const order = checkout.data?.status === "pending" ? checkout.data : null;
+  const expiresAt = order ? Date.parse(order.expiresAt) : 0;
+  const secondsLeft = checkoutSecondsRemaining(expiresAt, now);
   const { data: pricing } = useQuery({
     queryKey: cafePassPricingQueryKey,
     queryFn: ({ signal }) => getCafePassPricing(signal),
@@ -44,7 +50,7 @@ export default function CafePaymentDialog({
   const payment = useQuery({
     queryKey: ["cafe-payment", order?.orderCode],
     queryFn: ({ signal }) => getCafeCheckoutStatus(order!.orderCode, signal),
-    enabled: Boolean(order),
+    enabled: open && Boolean(order),
     retry: false,
     refetchOnWindowFocus: ({ state }) => state.data?.status === "paid" ? false : "always",
     refetchInterval: ({ state }) => {
@@ -52,7 +58,7 @@ export default function CafePaymentDialog({
       return paymentStatusInterval(
         order.orderCode,
         checkout.submittedAt,
-        Date.parse(order.expiresAt),
+        expiresAt,
         Date.now(),
       );
     },
@@ -64,8 +70,8 @@ export default function CafePaymentDialog({
   });
 
   function handleOpenChange(nextOpen: boolean) {
+    if (nextOpen) setNow(Date.now());
     setOpen(nextOpen);
-    if (nextOpen && order && payment.data?.status !== "paid") void payment.refetch();
   }
 
   useEffect(() => {
@@ -74,8 +80,11 @@ export default function CafePaymentDialog({
 
   const unavailable = checkout.error instanceof ApiError && checkout.error.status === 503;
   const offerReserved = checkout.error instanceof ApiError && checkout.error.code === "CAFE_LAUNCH_OFFER_RESERVED";
-  const expired = payment.data?.status === "expired" || completeMock.data?.status === "expired";
-  const showQr = order && !expired;
+  const preparing = checkout.error instanceof ApiError && checkout.error.code === "CAFE_CHECKOUT_PREPARING";
+  const rateLimited = checkout.error instanceof ApiError && checkout.error.status === 429;
+  const expired = Boolean(order && secondsLeft === 0) ||
+    payment.data?.status === "expired" || completeMock.data?.status === "expired";
+  const showQr = order && secondsLeft > 0 && !expired;
   const price = order?.amount ??
     (pricing && (pricing.launchRemaining > 0 ? pricing.launchPrice : pricing.standardPrice));
   const amount = price === undefined ? "" : format.number(price, {
@@ -90,6 +99,20 @@ export default function CafePaymentDialog({
     query: { cafe: cafeSlug },
     hash: "pass-plan",
   };
+
+  useEffect(() => {
+    if (!open || !showQr || payment.data?.status === "paid") return;
+
+    const tick = () => setNow(Date.now());
+    const interval = window.setInterval(tick, 1000);
+    const deadline = window.setTimeout(tick, Math.max(0, expiresAt - Date.now()));
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(deadline);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [expiresAt, open, payment.data?.status, showQr]);
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
@@ -141,11 +164,11 @@ export default function CafePaymentDialog({
                   className="aspect-square h-auto w-full"
                 />
               </div>
-              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold tabular-nums text-[var(--foreground)]">
+              <p role="timer" className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold tabular-nums text-[var(--foreground)]">
                 <ScanLine size={14} aria-hidden />
-                {t("paymentExpiresTime", { time: format.dateTime(new Date(order.expiresAt), {
-                  hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh",
-                }) })}
+                {t("paymentExpiresTime", {
+                  time: `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`,
+                })}
               </p>
             </div>
           )}
@@ -153,7 +176,10 @@ export default function CafePaymentDialog({
             {showQr && <><span className="size-1.5 shrink-0 rounded-full bg-[var(--sage)]" aria-hidden />{t("paymentPending")}</>}
             {expired && t("paymentExpired")}
             {completeMock.isError && t("paymentMockError")}
-            {checkout.isError && t(offerReserved ? "paymentOfferReserved" : unavailable ? "paymentUnavailable" : "paymentError")}
+            {checkout.isError && t(
+              preparing ? "paymentPreparing" : rateLimited ? "paymentRateLimited" :
+              offerReserved ? "paymentOfferReserved" : unavailable ? "paymentUnavailable" : "paymentError",
+            )}
           </div>
           <div className={`gap-2 ${showQr ? "grid grid-cols-[1fr_1.35fr]" : "flex flex-wrap justify-end"}`}>
             <Dialog.Close render={<Button type="button" variant="outline" className="min-h-11 rounded-full border-[var(--border)] bg-transparent text-[var(--foreground)] transition-colors hover:bg-[var(--accent-light)]" />}>
@@ -178,7 +204,7 @@ export default function CafePaymentDialog({
               </a>
             ) : (
               <Button type="button" className={primaryAction} disabled={checkout.isPending} onClick={() => { completeMock.reset(); checkout.mutate(); }}>
-                {checkout.isPending ? t("paymentCreating") : label}
+                {checkout.isPending ? t("paymentCreating") : expired ? t("paymentRenewQr") : label}
               </Button>
             )}
           </div>

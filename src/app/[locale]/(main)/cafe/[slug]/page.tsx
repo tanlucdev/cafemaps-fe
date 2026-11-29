@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { getCafeBySlug } from "@/apis/cafes";
 import { createLocalizedMetadata, getSiteUrl } from "@/lib/metadata";
+import { stringifyJsonLd } from "@/lib/json-ld";
 import CafeDetailAccess from "./_components/CafeDetailAccess";
 import CafeDetailLoading from "./_components/CafeDetailLoading";
 import { getSimilarCafes } from "@/apis/chains";
@@ -113,7 +114,7 @@ async function CafeDetail({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: stringifyJsonLd(jsonLd) }}
       />
       <CafeDetailAccess
         key={`${locale}:${cafe.id}`}

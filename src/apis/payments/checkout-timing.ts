@@ -1,3 +1,7 @@
+export function checkoutSecondsRemaining(expiresAt: number, now: number) {
+  return Math.max(0, Math.ceil((expiresAt - now) / 1000));
+}
+
 export function paymentStatusInterval(
   orderCode: number,
   submittedAt: number,

@@ -203,7 +203,8 @@
   },
   "cafe": {
     "paymentScanTitle": "Quét mã để thanh toán",
-    "paymentExpiresTime": "Mã dùng đến {time}",
+    "paymentExpiresTime": "Mã QR hết hạn sau {time}",
+    "paymentRenewQr": "Tạo mã QR mới",
     "paymentPayAmount": "Thanh toán {amount}",
     "paymentPricePeriod": "{amount} / 30 ngày",
     "paymentBenefit": "Xem thêm ảnh và menu không giới hạn.",
@@ -220,6 +221,8 @@
     "paymentStart": "Mua Cafe Maps Pass",
     "paymentLater": "Để sau",
     "paymentCreating": "Đang tạo mã QR…",
+    "paymentPreparing": "Đơn đang được xử lý. Bạn thử lại sau nhé.",
+    "paymentRateLimited": "Bạn đã tạo nhiều mã QR trong thời gian ngắn. Hãy thử lại sau.",
     "paymentScan": "Quét mã bằng ứng dụng ngân hàng.",
     "paymentQrAlt": "Mã QR PayOS thanh toán {amount}",
     "paymentPending": "Quán sẽ tự mở khi thanh toán được xác nhận.",
