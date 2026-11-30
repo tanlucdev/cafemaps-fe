@@ -65,44 +65,38 @@
 }
 
 .purchase {
+  position: relative;
+  isolation: isolate;
   margin-top: 1rem;
   min-height: 3rem;
   width: 100%;
   justify-content: space-between;
   gap: 0.75rem;
-  position: relative;
-  isolation: isolate;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 1rem;
-  background: transparent;
+  background: color-mix(in srgb, var(--accent-light) 72%, var(--surface-raised));
   color: var(--foreground);
   box-shadow: 0 3px 12px color-mix(in srgb, var(--accent) 10%, transparent);
   font-size: 0.95rem;
   font-weight: 800;
   letter-spacing: -0.01em;
-  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms ease, box-shadow 160ms ease;
-}
-
-.purchase::before,
-.purchase::after {
-  position: absolute;
-  border-radius: inherit;
-  content: "";
-  pointer-events: none;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
 
 .purchase::before {
-  z-index: -2;
-  inset: -1px;
-  background: conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--accent) 90%, white) 55deg, transparent 115deg, transparent 360deg);
-  animation: purchase-border 3.6s linear infinite;
-}
-
-.purchase::after {
+  position: absolute;
   z-index: -1;
-  inset: 1px;
-  background: color-mix(in srgb, var(--accent-light) 72%, var(--surface-raised));
-  transition: background-color 160ms ease;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 26%, var(--border)), var(--accent), color-mix(in srgb, var(--accent) 26%, var(--border)));
+  background-size: 220% 100%;
+  content: "";
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: purchase-border 2.8s linear infinite;
 }
 
 .purchaseIcon {
@@ -148,6 +142,6 @@
 
 @keyframes purchase-border {
   to {
-    transform: rotate(1turn);
+    background-position: 220% 0;
   }
 }
