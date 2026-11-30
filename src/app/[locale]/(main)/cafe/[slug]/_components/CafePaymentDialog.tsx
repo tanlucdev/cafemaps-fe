@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -22,12 +22,14 @@ export default function CafePaymentDialog({
   onPaid,
   initiallyOpen = true,
   triggerClassName,
+  triggerSuffix,
 }: {
   cafeSlug?: string;
   requiresLogin: boolean;
   onPaid: () => void;
   initiallyOpen?: boolean;
   triggerClassName?: string;
+  triggerSuffix?: ReactNode;
 }) {
   const t = useTranslations("cafe");
   const format = useFormatter();
@@ -119,7 +121,7 @@ export default function CafePaymentDialog({
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger render={<Button type="button" className={triggerClassName} />}>{label}</Dialog.Trigger>
+      <Dialog.Trigger render={<Button type="button" className={triggerClassName} />}><span>{label}</span>{triggerSuffix}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-[5px]" />
         <Dialog.Popup className="fixed top-1/2 left-1/2 z-[101] max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[25rem] -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto rounded-[1.75rem] border border-[var(--border)] bg-[var(--surface-raised)] p-5 text-[var(--foreground)] shadow-2xl sm:p-6">

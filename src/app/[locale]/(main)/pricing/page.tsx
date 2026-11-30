@@ -198,7 +198,6 @@ export default async function PricingPage({ params, searchParams }: PageProps) {
                     {messages("paymentBankAmount", { amount: currency.format(pricing.standardPrice) })}
                   </p>
                 )}
-                {paid && pricing && <PricingPassPurchase />}
                 {paid && pricing && pricing.launchLimit > 0 && (
                   <p className="mt-2 text-sm font-semibold tabular-nums text-[var(--focus)] dark:text-[var(--accent)]">
                     {t.launchSold(number.format(pricing.launchLimit - pricing.launchRemaining), number.format(pricing.launchLimit))}
@@ -229,6 +228,7 @@ export default async function PricingPage({ params, searchParams }: PageProps) {
                       <Heart aria-hidden="true" size={15} className="mt-0.5 shrink-0 text-[var(--focus)] dark:text-[var(--accent)]" />
                       {messages("paymentSupport")}
                     </p>
+                    {pricing && <PricingPassPurchase />}
                     {cafeHref && (
                       <Link href={cafeHref} prefetch={false} className="inline-flex min-h-10 items-center gap-2 rounded-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]">
                         <ArrowLeft aria-hidden="true" size={15} />
