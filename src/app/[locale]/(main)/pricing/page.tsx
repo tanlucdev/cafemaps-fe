@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { createLocalizedMetadata } from "@/lib/metadata";
 import styles from "./pricing.module.css";
+import PricingPassPurchase from "./_components/PricingPassPurchase";
 
 const copy = {
   vi: {
@@ -32,7 +33,6 @@ const copy = {
     ],
     included: "Gồm mọi quyền lợi của gói Miễn phí",
     payment: "Thanh toán một lần, không tự gia hạn",
-    preview: "Sắp mở bán",
     supportBody: "Tìm quán và xem lại những quán đã mở vẫn miễn phí. Pass dành cho lúc bạn muốn khám phá thêm ảnh và menu của nhiều quán hơn.",
     planned: "Dự kiến thêm bình chọn để cả nhóm chọn quán cho buổi hẹn.",
     backToCafe: "Quay lại quán đang xem",
@@ -65,7 +65,6 @@ const copy = {
     ],
     included: "Everything in Free, plus",
     payment: "One-time payment, no automatic renewal",
-    preview: "Coming soon",
     supportBody: "Finding cafés and reopening ones you’ve already viewed are free. Get the Pass when you want to explore more photos and menus.",
     planned: "Planned feature: let your group vote on a café for a meetup.",
     backToCafe: "Back to the café",
@@ -177,11 +176,7 @@ export default async function PricingPage({ params, searchParams }: PageProps) {
                   <h2 id={paid ? "pass-plan" : "free-plan"} className="scroll-mt-24 text-lg font-extrabold tracking-tight sm:text-xl">
                     {plan.name}
                   </h2>
-                  {paid && (
-                    <span className="ml-auto rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-semibold">
-                      {t.preview}
-                    </span>
-                  )}
+                  {paid && pricing && <PricingPassPurchase />}
                 </div>
                 <p className="text-sm leading-relaxed text-[var(--foreground-muted)]">
                   {plan.description}
