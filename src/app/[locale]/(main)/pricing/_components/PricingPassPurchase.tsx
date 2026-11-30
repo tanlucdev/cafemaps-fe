@@ -6,5 +6,5 @@ import { useAuthState } from "@/components/layout/useAuthState";
 export default function PricingPassPurchase() {
   const { isLoggedIn } = useAuthState();
 
-  return <CafePaymentDialog cafeSlug="" requiresLogin={!isLoggedIn} onPaid={() => {}} />;
+  return <CafePaymentDialog cafeSlug="" requiresLogin={!isLoggedIn} onPaid={() => {}} initiallyOpen={false} />;
 }

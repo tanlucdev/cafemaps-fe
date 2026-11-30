@@ -20,15 +20,17 @@ export default function CafePaymentDialog({
   cafeSlug,
   requiresLogin,
   onPaid,
+  initiallyOpen = true,
 }: {
   cafeSlug: string;
   requiresLogin: boolean;
   onPaid: () => void;
+  initiallyOpen?: boolean;
 }) {
   const t = useTranslations("cafe");
   const format = useFormatter();
   const locale = useLocale();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(initiallyOpen);
   const [now, setNow] = useState(0);
   const checkout = useMutation({
     mutationFn: () => startCafeCheckout(locale),
