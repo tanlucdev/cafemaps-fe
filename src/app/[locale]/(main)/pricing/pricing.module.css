@@ -64,13 +64,15 @@
   }
 }
 
- .purchase {
+.purchase {
   margin-top: 1rem;
   min-height: 3rem;
   width: 100%;
   justify-content: space-between;
   gap: 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--border));
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
   border-radius: 1rem;
   background: color-mix(in srgb, var(--accent-light) 72%, var(--surface-raised));
   color: var(--foreground);
@@ -78,7 +80,29 @@
   font-size: 0.95rem;
   font-weight: 800;
   letter-spacing: -0.01em;
-  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms ease, box-shadow 160ms ease;
+}
+
+.purchase::before,
+.purchase::after {
+  position: absolute;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+
+.purchase::before {
+  z-index: -2;
+  inset: -1px;
+  background: conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--accent) 90%, white) 55deg, transparent 115deg, transparent 360deg);
+  animation: purchase-border 3.6s linear infinite;
+}
+
+.purchase::after {
+  z-index: -1;
+  inset: 1px;
+  background: color-mix(in srgb, var(--accent-light) 72%, var(--surface-raised));
+  transition: background-color 160ms ease;
 }
 
 .purchaseIcon {
@@ -93,10 +117,13 @@
 }
 
 .purchase:hover {
-  background: var(--accent);
   color: var(--accent-foreground);
   box-shadow: var(--shadow-warm);
   transform: translateY(-1px);
+}
+
+.purchase:hover::after {
+  background: var(--accent);
 }
 
 .purchase:hover .purchaseIcon {
@@ -112,5 +139,15 @@
   .purchase,
   .purchaseIcon {
     transition: none;
+  }
+
+  .purchase::before {
+    animation: none;
+  }
+}
+
+@keyframes purchase-border {
+  to {
+    transform: rotate(1turn);
   }
 }
