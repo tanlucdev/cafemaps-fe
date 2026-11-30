@@ -21,11 +21,13 @@ export default function CafePaymentDialog({
   requiresLogin,
   onPaid,
   initiallyOpen = true,
+  triggerClassName,
 }: {
-  cafeSlug: string;
+  cafeSlug?: string;
   requiresLogin: boolean;
   onPaid: () => void;
   initiallyOpen?: boolean;
+  triggerClassName?: string;
 }) {
   const t = useTranslations("cafe");
   const format = useFormatter();
@@ -97,11 +99,9 @@ export default function CafePaymentDialog({
   const amount = showUsd ? `$${displayUsd}` : bankAmount;
   const label = requiresLogin ? t("paymentSignIn") :
     bankAmount ? t("paymentPayAmount", { amount: bankAmount }) : t("paymentStart");
-  const pricingHref = {
-    pathname: "/pricing",
-    query: { cafe: cafeSlug },
-    hash: "pass-plan",
-  };
+  const pricingHref = cafeSlug
+    ? { pathname: "/pricing" as const, query: { cafe: cafeSlug }, hash: "pass-plan" }
+    : null;
 
   useEffect(() => {
     if (!open || !showQr || payment.data?.status === "paid") return;
@@ -119,7 +119,7 @@ export default function CafePaymentDialog({
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger render={<Button type="button" />}>{label}</Dialog.Trigger>
+      <Dialog.Trigger render={<Button type="button" className={triggerClassName} />}>{label}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-[5px]" />
         <Dialog.Popup className="fixed top-1/2 left-1/2 z-[101] max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[25rem] -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto rounded-[1.75rem] border border-[var(--border)] bg-[var(--surface-raised)] p-5 text-[var(--foreground)] shadow-2xl sm:p-6">
@@ -196,7 +196,7 @@ export default function CafePaymentDialog({
               </Button>
             )}
           </div>
-          {!showQr && (
+          {!showQr && pricingHref && (
             <Link href={pricingHref} prefetch={false} className="block w-fit rounded-sm text-sm font-semibold text-[var(--foreground)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]">
               {t("paymentComparePlans")}
             </Link>

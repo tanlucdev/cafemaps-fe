@@ -176,7 +176,6 @@ export default async function PricingPage({ params, searchParams }: PageProps) {
                   <h2 id={paid ? "pass-plan" : "free-plan"} className="scroll-mt-24 text-lg font-extrabold tracking-tight sm:text-xl">
                     {plan.name}
                   </h2>
-                  {paid && pricing && <PricingPassPurchase />}
                 </div>
                 <p className="text-sm leading-relaxed text-[var(--foreground-muted)]">
                   {plan.description}
@@ -199,6 +198,7 @@ export default async function PricingPage({ params, searchParams }: PageProps) {
                     {messages("paymentBankAmount", { amount: currency.format(pricing.standardPrice) })}
                   </p>
                 )}
+                {paid && pricing && <PricingPassPurchase />}
                 {paid && pricing && pricing.launchLimit > 0 && (
                   <p className="mt-2 text-sm font-semibold tabular-nums text-[var(--focus)] dark:text-[var(--accent)]">
                     {t.launchSold(number.format(pricing.launchLimit - pricing.launchRemaining), number.format(pricing.launchLimit))}
