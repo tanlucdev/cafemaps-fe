@@ -14,6 +14,17 @@ export * from "./submissions";
 export * from "@/apis/auth";
 export * from "@/apis/saved";
 
+type ProvinceCatalogEntry = {
+  code: string;
+  slug: string;
+  name: string;
+  formerProvinces: Array<{ code: string; slug: string; name: string }>;
+};
+
+export function getCafeProvinceCatalog(signal?: AbortSignal) {
+  return apiFetch<ProvinceCatalogEntry[]>("/cafes/provinces", { signal });
+}
+
 type CafeSitemapEntry = { slug: string; district: string | null };
 
 export async function getCafeSitemapEntries() {

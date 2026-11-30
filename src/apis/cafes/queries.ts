@@ -4,10 +4,9 @@ import { mapApiCafe, type RawCafe } from "./mapper";
 import { buildQuery } from "./query";
 
 async function loadDevFallback(options?: NextRequestInit) {
-  const apiUrl = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "";
-  const localApi = apiUrl.includes("localhost") || apiUrl.includes("127.0.0.1");
   if (
-    (process.env.NODE_ENV === "production" && !localApi) ||
+    process.env.NODE_ENV !== "development" ||
+    process.env.NEXT_PUBLIC_CAFE_MOCKS_ENABLED !== "true" ||
     options?.fallback === false ||
     options?.cache === "no-store"
   ) {
@@ -161,7 +160,7 @@ export async function getNearbyDiscoveryCafes(
 }> {
   if (filter.lat == null || filter.lng == null) throw new Error("Nearby discovery requires coordinates");
   const params = new URLSearchParams(
-    buildQuery({ ...filter, province: undefined, formerProvince: undefined }, locale),
+    buildQuery({ ...filter, provinceScopes: undefined }, locale),
   );
   params.set("lat", String(filter.lat));
   params.set("lng", String(filter.lng));

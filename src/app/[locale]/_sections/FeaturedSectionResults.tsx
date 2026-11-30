@@ -28,6 +28,7 @@ interface FeaturedSectionResultsProps {
   viewMode: ViewMode;
   onPageChange: (page: number) => void;
   onRetry: () => void;
+  onViewNationwide?: () => void;
 }
 
 export default function FeaturedSectionResults({
@@ -49,6 +50,7 @@ export default function FeaturedSectionResults({
   viewMode,
   onPageChange,
   onRetry,
+  onViewNationwide,
 }: FeaturedSectionResultsProps) {
   const direction = viewMode === "grid" ? -1 : 1;
   const panelVariants = {
@@ -72,15 +74,30 @@ export default function FeaturedSectionResults({
       <div className="flex flex-col items-center justify-center gap-3 rounded-[28px] border border-[var(--border)] bg-[var(--surface)]/88 py-20 text-center shadow-[var(--shadow-sm)] backdrop-blur-md">
         <Coffee size={40} className="text-[var(--accent)]/60" />
         <p className="text-base font-medium text-[var(--foreground-muted)]">
-          {locale === "vi" ? "Không tải được danh sách quán." : "Could not load cafes."}
+          {dataError && onViewNationwide
+            ? ts("provinceLoadError")
+            : locale === "vi"
+              ? "Không tải được danh sách quán."
+              : "Could not load cafes."}
         </p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="cursor-pointer rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-foreground)] transition-colors hover:bg-[var(--accent-hover)]"
-        >
-          {locale === "vi" ? "Thử lại" : "Retry"}
-        </button>
+        <div className="flex flex-wrap justify-center gap-2 px-4">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="cursor-pointer rounded-full border border-[var(--border)] px-4 py-2 text-sm font-bold text-[var(--foreground)] hover:bg-[var(--accent-light)]"
+          >
+            {locale === "vi" ? "Thử lại" : "Retry"}
+          </button>
+          {dataError && onViewNationwide && (
+            <button
+              type="button"
+              onClick={onViewNationwide}
+              className="cursor-pointer rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-foreground)] transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              {ts("viewNationwide")}
+            </button>
+          )}
+        </div>
       </div>
     );
   }

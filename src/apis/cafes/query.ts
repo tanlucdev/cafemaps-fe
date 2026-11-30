@@ -11,14 +11,28 @@ import {
   localizeFilterValues,
 } from "./filter-normalization";
 
+function provinceCodes(filter?: CafeFilter) {
+  return (filter?.provinceScopes ?? [])
+    .flatMap(({ province, formerProvince }) => {
+      const code = provinceCodeForSlug(province);
+      if (!code) return [];
+      const formerCode = formerProvinceCodeForSlug(formerProvince, province);
+      return [formerCode ? `${code}:${formerCode}` : code];
+    })
+    .sort();
+}
+
 export function buildQuery(filter?: CafeFilter, locale?: string | null): string {
   const params = new URLSearchParams();
   const apiLocale = normalizeCafeLocale(locale);
   params.set("locale", apiLocale);
-  const provinceCode = provinceCodeForSlug(filter?.province);
-  if (provinceCode) params.set("provinceCode", provinceCode);
-  const formerProvinceCode = formerProvinceCodeForSlug(filter?.formerProvince, filter?.province);
-  if (formerProvinceCode) params.set("formerProvinceCode", formerProvinceCode);
+  const regions = provinceCodes(filter);
+  if (regions.length > 1) params.set("provinceScopes", regions.join(","));
+  if (regions.length === 1) {
+    const [provinceCode, formerProvinceCode] = regions[0].split(":");
+    params.set("provinceCode", provinceCode);
+    if (formerProvinceCode) params.set("formerProvinceCode", formerProvinceCode);
+  }
   if (filter?.search) params.set("search", filter.search);
   if (filter?.chainId) params.set("chainId", filter.chainId);
   const districts = serializeDistricts(filter?.districts, AREAS);
@@ -49,8 +63,7 @@ export function cafeListQueryKey(filter: CafeFilter, locale: string, authScope =
     "cafes",
     locale,
     authScope,
-    filter.province ?? "",
-    filter.formerProvince ?? "",
+    provinceCodes(filter).join(","),
     filter.search ?? "",
     filter.chainId ?? "",
     districtKey(filter.districts, AREAS),

@@ -215,6 +215,16 @@ export default function FeaturedSection({
           viewMode={viewMode}
           onPageChange={(nextPage) => handlePageChange(nextPage, maxAccessiblePage)}
           onRetry={() => void cafesQuery.refetch()}
+          onViewNationwide={
+            filter.provinceScopes?.length && !filter.nearMe
+              ? () =>
+                  handleFilterChange({
+                    ...filter,
+                    provinceScopes: [],
+                    districts: undefined,
+                  })
+              : undefined
+          }
         />
         <RecentlyViewedRail items={recentlyViewed} locale={locale} />
       </main>

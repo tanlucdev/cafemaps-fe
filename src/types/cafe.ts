@@ -110,9 +110,13 @@ export interface SimilarCafe {
   matchedVibe: string;
 }
 
-export interface CafeFilter {
-  province?: string;
+export interface ProvinceScope {
+  province: string;
   formerProvince?: string;
+}
+
+export interface CafeFilter {
+  provinceScopes?: ProvinceScope[];
   districts?: string[];
   city?: string;
   vibes?: string[];
