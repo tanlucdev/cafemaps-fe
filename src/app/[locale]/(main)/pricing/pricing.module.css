@@ -74,7 +74,7 @@
   isolation: isolate;
   border: 1px solid transparent;
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--accent-light) 72%, var(--surface-raised));
+  background: transparent;
   color: var(--foreground);
   box-shadow: 0 3px 12px color-mix(in srgb, var(--accent) 10%, transparent);
   font-size: 0.95rem;
