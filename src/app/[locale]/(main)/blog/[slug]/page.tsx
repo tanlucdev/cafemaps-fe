@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, Clock, MapPin, UserRound } from "lucide-r
 import { Link } from "@/i18n/navigation";
 import { blogPosts, getLocalizedBlogPost, getRelatedBlogPosts } from "@/lib/blog-data";
 import { createLocalizedMetadata, normalizeLocale } from "@/lib/metadata";
+import { stringifyJsonLd } from "@/lib/json-ld";
 import { BlogCardMotion, BlogHeroMotion, BlogReveal } from "../BlogMotion";
 
 interface BlogDetailPageProps {
@@ -61,7 +62,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
     <main className="bg-[var(--background)]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: stringifyJsonLd(jsonLd) }}
       />
 
       <article>

@@ -135,6 +135,7 @@ export default function FeaturedSectionResults({
           total={paginationTotal}
           limit={pageSize}
           maxAccessiblePage={maxAccessiblePage}
+          visibleCount={maxAccessiblePage === undefined ? undefined : paginated.length}
           onPageChange={onPageChange}
         />
       </motion.div>

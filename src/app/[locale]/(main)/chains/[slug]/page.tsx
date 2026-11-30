@@ -1,31 +1,41 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { getChainBySlug } from "@/apis/chains";
+import { ApiError } from "@/apis/http";
 import { getCafesWithMeta } from "@/apis/cafes";
 import CafeGrid from "@/components/cafe/CafeGrid";
+import { AUTH_COOKIE_KEYS } from "@/constants/auth-keys";
 import { createLocalizedMetadata } from "@/lib/metadata";
 
 export const revalidate = 300;
+
+const getChain = cache(async (slug: string, locale: string) => {
+  try {
+    return await getChainBySlug(slug, locale);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+});
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
   const { locale, slug } = await params;
-  try {
-    const chain = await getChainBySlug(slug, locale);
-    return createLocalizedMetadata({
-      locale,
-      pathname: `/chains/${slug}`,
-      title: chain.name,
-      description: chain.description ?? chain.descriptionEn ?? undefined,
-      image: chain.coverImage ?? undefined,
-    });
-  } catch {
-    return { robots: { index: false } };
-  }
+  const chain = await getChain(slug, locale);
+  return createLocalizedMetadata({
+    locale,
+    pathname: `/chains/${encodeURIComponent(chain.slug)}`,
+    title: chain.name,
+    description: chain.description ?? chain.descriptionEn ?? undefined,
+    image: chain.coverImage ?? undefined,
+  });
 }
 
 export default async function ChainDetailPage({
@@ -38,23 +48,31 @@ export default async function ChainDetailPage({
   const { locale, slug } = await params;
   const query = await searchParams;
   const page = Math.max(1, Number(query.page) || 1);
-  let chain;
-  try {
-    chain = await getChainBySlug(slug, locale);
-  } catch {
-    notFound();
-  }
+  const limit = 12;
+  const chain = await getChain(slug, locale);
+  const accessToken = (await cookies()).get(AUTH_COOKIE_KEYS.accessToken)?.value;
   const data = await getCafesWithMeta(
     {
       chainId: chain.id,
       page,
-      limit: 12,
+      limit,
       districts: query.districts ? query.districts.split(",").filter(Boolean) : undefined,
     },
     locale,
-    { fallback: false },
+    { fallback: false, headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined },
   );
   const t = await getTranslations({ locale, namespace: "chains" });
+  const pagination = await getTranslations({ locale, namespace: "pagination" });
+  const previewTotal = data.meta.discovery?.previewTotal;
+  const maxAccessiblePage = previewTotal === undefined ? Infinity : Math.ceil(previewTotal / limit);
+  const pageHref = (target: number) => {
+    const params = new URLSearchParams({ page: String(target) });
+    if (query.districts) params.set("districts", query.districts);
+    const returnUrl = `/${locale}/chains/${encodeURIComponent(chain.slug)}?${params}`;
+    return target > maxAccessiblePage
+      ? `/${locale}/login?${new URLSearchParams({ returnUrl })}`
+      : returnUrl;
+  };
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl px-4 pt-24 pb-20 sm:px-6 lg:px-10">
       <Link href={`/${locale}/chains`} className="text-sm font-bold text-[var(--accent)]">
@@ -82,12 +100,18 @@ export default async function ChainDetailPage({
           ))}
         </div>
       </header>
-      <CafeGrid cafes={data.cafes} locale={locale} desktopColumns="three" mobileCompact />
+      <CafeGrid
+        cafes={data.cafes}
+        locale={locale}
+        desktopColumns="three"
+        mobileCompact
+        teaserSlots={data.meta.discovery?.teaserSlots}
+      />
       <div className="mt-8 flex justify-center gap-3">
         {page > 1 && (
           <Link
             className="rounded-full border px-4 py-2 font-bold"
-            href={`/${locale}/chains/${slug}?page=${page - 1}`}
+            href={pageHref(page - 1)}
           >
             {t("previous")}
           </Link>
@@ -95,9 +119,9 @@ export default async function ChainDetailPage({
         {page < data.meta.totalPages && (
           <Link
             className="rounded-full bg-[var(--accent)] px-4 py-2 font-bold text-white"
-            href={`/${locale}/chains/${slug}?page=${page + 1}`}
+            href={pageHref(page + 1)}
           >
-            {t("next")}
+            {page >= maxAccessiblePage ? pagination("signInRequired") : t("next")}
           </Link>
         )}
       </div>

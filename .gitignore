@@ -43,3 +43,7 @@ next-env.d.ts
 
 # supabase local state
 /supabase/.temp/
+
+# Playwright
+/playwright-report/
+/test-results/

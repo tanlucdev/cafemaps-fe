@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { getCafeDistricts, getCafesWithMeta, getNearbyDiscoveryCafes } from "@/apis/cafes";
 import { cafeListQueryKey } from "@/apis/cafes/query";
 import { useAuthState } from "@/components/layout/useAuthState";
@@ -13,6 +12,7 @@ export function useFeaturedSectionData({
   filter,
   locale,
   serverFilter,
+  serverIsMember = false,
   serverMeta,
 }: {
   cafes: Cafe[];
@@ -21,17 +21,18 @@ export function useFeaturedSectionData({
   filter: Filter;
   locale: string;
   serverFilter?: Filter;
+  serverIsMember?: boolean;
   serverMeta?: ServerMeta;
 }) {
-  const { user, isLoggedIn } = useAuthState();
+  const { user, isAuthPending, isLoggedIn } = useAuthState();
   const authScope = user?.id ? `user:${user.id}` : isLoggedIn ? "member" : "guest";
   const queryKey = cafeListQueryKey(filter, locale, authScope);
-  const serializedQueryKey = JSON.stringify(queryKey);
-  const [initialQueryKey] = useState(() =>
-    JSON.stringify(cafeListQueryKey(serverFilter ?? filter, locale, "guest")),
-  );
+  const matchesServerFilter =
+    JSON.stringify(cafeListQueryKey(filter, locale)) ===
+    JSON.stringify(cafeListQueryKey(serverFilter ?? filter, locale));
+  const matchesServerAuth = isAuthPending || isLoggedIn === serverIsMember;
   const shouldFetchCafes =
-    deferData || (!deferData && Boolean(serverMeta) && serializedQueryKey !== initialQueryKey);
+    deferData || (Boolean(serverMeta) && !(matchesServerFilter && matchesServerAuth));
   const districtsQuery = useQuery({
     queryKey: ["cafe-districts", locale],
     queryFn: () => getCafeDistricts(locale),
@@ -49,11 +50,10 @@ export function useFeaturedSectionData({
     },
     enabled: shouldFetchCafes,
     staleTime: 30_000,
-    placeholderData: keepPreviousData,
   });
 
   return {
-    activeCafes: shouldFetchCafes ? (cafesQuery.data?.cafes ?? cafes) : cafes,
+    activeCafes: shouldFetchCafes ? (cafesQuery.data?.cafes ?? []) : cafes,
     activeDistricts: deferData ? (districtsQuery.data ?? districts) : districts,
     activeMeta: shouldFetchCafes ? cafesQuery.data?.meta : serverMeta,
     cafesQuery,
