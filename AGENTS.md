@@ -13,3 +13,15 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - Before touching Next APIs, check installed Next version and local docs path; if `node_modules/next/dist/docs/` is missing, use official Next docs.
 - Branch names should describe the work only; do not append dates like `-20250820`.
 - Push with the `tanlucdev` GitHub account; keep `origin` set to `https://tanlucdev@github.com/tanlucdev/cafe-finder-fe.git`.
+
+## Chạy và kiểm thử local
+
+- Khi người dùng yêu cầu chạy localhost để kiểm thử tính năng, khởi động cả frontend và backend local. Trỏ `API_URL` và `NEXT_PUBLIC_API_URL` vào `http://localhost:<cổng-backend>/api` để SSR và proxy frontend dùng cùng API. Chỉ dùng API production hoặc staging khi người dùng yêu cầu rõ.
+- Backend local phải kết nối cơ sở dữ liệu Cafe Maps có dữ liệu quán thật. Nếu DB hoặc schema chưa sẵn sàng, báo rõ nguyên nhân và điều kiện cần để tiếp tục; không thay bằng mock, seed hay fixture trừ khi người dùng yêu cầu rõ.
+- Kiểm tra request của tính năng qua `/api-proxy`, xác nhận kết quả từ DB thật trước khi gửi link dùng hostname `localhost`.
+
+## Commit và pull request
+
+- Dùng Conventional Commits có scope: `type(scope): mô tả ngắn bằng tiếng Anh`.
+- Dùng `feat` cho tính năng mới, `fix` cho sửa lỗi. Scope là module thực sự thay đổi, ví dụ `feat(cafe): show original experience posts` hoặc `fix(cafe): resolve Instagram profile handles`.
+- Tiêu đề PR dùng cùng format và phản ánh thay đổi chính. Với PR một commit, dùng đúng tiêu đề commit. Khi squash merge, dùng tiêu đề PR. Để GitHub tự thêm số PR.
