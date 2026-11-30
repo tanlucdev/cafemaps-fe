@@ -16,7 +16,7 @@ export default function PricingPassPurchase() {
       onPaid={noop}
       initiallyOpen={false}
       triggerClassName={styles.purchase}
-      triggerSuffix={<ArrowRight aria-hidden="true" size={18} strokeWidth={2.4} />}
+      triggerSuffix={<span className={styles.purchaseIcon}><ArrowRight aria-hidden="true" size={17} strokeWidth={2.4} /></span>}
     />
   );
 }
