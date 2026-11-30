@@ -111,13 +111,10 @@
 }
 
 .purchase:hover {
+  background: var(--accent);
   color: var(--accent-foreground);
   box-shadow: var(--shadow-warm);
   transform: translateY(-1px);
-}
-
-.purchase:hover::after {
-  background: var(--accent);
 }
 
 .purchase:hover .purchaseIcon {
