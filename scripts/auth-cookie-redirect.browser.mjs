@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 const base = process.env.BASE_URL || "http://localhost:3117";
 const headers = { Cookie: "cafe-auth-token=expired-session" };
 for (const locale of ["vi", "en"]) {
-  for (const route of ["login", "register"]) {
+  for (const route of ["login", "register", "map"]) {
     const path = `/${locale}/${route}`;
     const response = await fetch(`${base}${path}`, { headers, redirect: "manual" });
     assert.equal(response.status, 200, `${path} must remain reachable with an expired cookie`);
@@ -20,4 +20,4 @@ const response = await fetch(`${base}/api-proxy/submissions`, {
   method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}",
 });
 assert.equal(response.status, 401, "An expired cookie must not authorize submission writes");
-console.log("PASS: expired cookies allow login/register; owner redirect and API JWT protection remain intact");
+console.log("PASS: expired cookies allow login/register/map; owner redirect and API JWT protection remain intact");
