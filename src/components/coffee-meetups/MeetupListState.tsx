@@ -3,6 +3,32 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import CoffeeSticker from "./CoffeeSticker";
 
+export function MeetupListSkeleton() {
+  const t = useTranslations("coffeeMeetups");
+  return (
+    <div
+      role="status"
+      aria-label={t("loading")}
+      className="grid gap-5 md:grid-cols-2 xl:grid-cols-3"
+    >
+      {Array.from({ length: 3 }, (_, index) => (
+        <div
+          key={index}
+          className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] motion-safe:animate-pulse"
+        >
+          <div className="h-48 bg-[var(--background-secondary)]" />
+          <div className="space-y-4 p-5">
+            <div className="h-4 w-1/3 rounded bg-[var(--border)]" />
+            <div className="h-6 w-4/5 rounded bg-[var(--border)]" />
+            <div className="h-4 w-3/5 rounded bg-[var(--border)]" />
+            <div className="mt-6 h-10 rounded-xl bg-[var(--background-secondary)]" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function MeetupListState({
   loading,
   filtered,
@@ -13,29 +39,7 @@ export default function MeetupListState({
   onReset: () => void;
 }) {
   const t = useTranslations("coffeeMeetups");
-  if (loading)
-    return (
-      <div
-        role="status"
-        aria-label={t("loading")}
-        className="grid gap-5 md:grid-cols-2 xl:grid-cols-3"
-      >
-        {Array.from({ length: 3 }, (_, index) => (
-          <div
-            key={index}
-            className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] motion-safe:animate-pulse"
-          >
-            <div className="h-48 bg-[var(--background-secondary)]" />
-            <div className="space-y-4 p-5">
-              <div className="h-4 w-1/3 rounded bg-[var(--border)]" />
-              <div className="h-6 w-4/5 rounded bg-[var(--border)]" />
-              <div className="h-4 w-3/5 rounded bg-[var(--border)]" />
-              <div className="mt-6 h-10 rounded-xl bg-[var(--background-secondary)]" />
-            </div>
-          </div>
-        ))}
-      </div>
-    );
+  if (loading) return <MeetupListSkeleton />;
   return (
     <div className="relative overflow-hidden rounded-[28px] border border-[var(--border)]/65 bg-[var(--card)] px-6 py-14 text-center sm:py-20">
       <CoffeeSticker className="mx-auto mb-5 w-28 -rotate-3" />
