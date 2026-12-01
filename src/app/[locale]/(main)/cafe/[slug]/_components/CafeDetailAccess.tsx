@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { saveAuthReturnUrl } from "@/lib/auth-client";
 import CafeDetailContent from "./CafeDetailContent";
+import CafeDetailLoading from "./CafeDetailLoading";
 
 type Props = {
   slug: string;
@@ -23,7 +24,7 @@ type Status = "loading" | "login-required" | "guest-quota-exhausted" | "quota-ex
 
 export default function CafeDetailAccess(props: Props) {
   const { isAuthPending, quota, scope } = useCafeDetailQuota();
-  if (isAuthPending) return <Preview {...props} status="loading" />;
+  if (isAuthPending) return <CafeDetailLoading />;
   if (props.checkout && quota?.status !== "unlimited") return <PassCheckout key={scope} {...props} />;
   return <SessionDetail key={scope} {...props} />;
 }
@@ -169,11 +170,12 @@ function SessionDetail({ slug, preview, locale, aboveReviews }: Props) {
   }, [quota, retry, status]);
 
   if (detail) return <CafeDetailContent cafe={detail.cafe} locale={locale} aboveReviews={aboveReviews} />;
+  if (status === "loading") return <CafeDetailLoading />;
   return <Preview slug={slug} preview={preview} aboveReviews={aboveReviews} locale={locale} status={status} retry={retry} onPaid={onPaid} />;
 }
 
 function Preview({ slug, preview, aboveReviews, status, retry, onPaid }: Props & {
-  status: Status;
+  status: Exclude<Status, "loading">;
   retry?: () => void;
   onPaid?: () => void;
 }) {
@@ -182,7 +184,6 @@ function Preview({ slug, preview, aboveReviews, status, retry, onPaid }: Props &
     <article className="mx-auto max-w-[960px] space-y-5 px-4 pt-24 pb-24 sm:px-6 lg:px-10">
       {preview}
       <div role="status">
-        {status === "loading" && t("detailOpening")}
         {status === "quota-exhausted" && t("detailQuota")}
         {status === "cookie" && t("detailCookie")}
         {status === "failed" && t("detailFailed")}
@@ -198,7 +199,7 @@ function Preview({ slug, preview, aboveReviews, status, retry, onPaid }: Props &
       {(status === "cookie" || status === "failed") && (
         <Button type="button" onClick={retry}>{t("detailRetry")}</Button>
       )}
-      {status !== "loading" && aboveReviews}
+      {aboveReviews}
     </article>
   );
 }
