@@ -64,7 +64,7 @@ export default function FeaturedSection({
     setSearchInput,
     sortMode,
     viewMode,
-  } = useFeaturedSectionState(locale, reduceMotion, serverFilter);
+  } = useFeaturedSectionState(locale, reduceMotion);
   const queryFilter = useMemo(
     () => ({ ...filter, page, limit: pageSize, sort: sortMode }),
     [filter, page, pageSize, sortMode],

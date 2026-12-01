@@ -40,7 +40,7 @@ export default function MobileBottomNav({ meetupEnabled }: { meetupEnabled: bool
             <Link
               key={href}
               href={href}
-              prefetch={disablePrefetch ? false : undefined}
+              prefetch={disablePrefetch && href !== "/" ? false : undefined}
               onClick={() => setPendingPathname(href)}
               aria-current={isActive ? "page" : undefined}
               className={cn("mobile-bottom-nav-item", isActive && "is-active")}

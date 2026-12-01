@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import type { CafeFilter as Filter } from "@/types/cafe";
 import {
@@ -12,37 +13,25 @@ import {
 } from "@/lib/search-state";
 import { MOBILE_PAGE_SIZE, PAGE_SIZE, type ViewMode } from "../featured-section-helpers";
 
-export function useFeaturedSectionState(
-  locale: string,
-  reduceMotion: boolean | null,
-  serverFilter?: Filter,
-) {
+export function useFeaturedSectionState(locale: string, reduceMotion: boolean | null) {
   const router = useRouter();
-  const [urlSearchParams, setUrlSearchParams] = useState(() =>
-    serverFilter
-      ? buildSearchParams(serverFilter, serverFilter.sort ?? "popular", serverFilter.page)
-      : new URLSearchParams(),
-  );
+  const searchParams = useSearchParams();
+  const filter = useMemo(() => filterFromSearchParams(searchParams), [searchParams]);
+  const sortMode = sortFromSearchParams(searchParams);
+  const page = filter.page ?? 1;
   const [canAnimate, setCanAnimate] = useState(false);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
-  const [filter, setFilter] = useState<Filter>(() => filterFromSearchParams(urlSearchParams));
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
-  const [sortMode, setSortMode] = useState<SearchSort>(() => sortFromSearchParams(urlSearchParams));
   const [animationType, setAnimationType] = useState<"slide" | "fade">("fade");
   const [searchInput, setSearchInput] = useState(filter.search ?? "");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLElement>(null);
-  const page = Number(urlSearchParams.get("page") ?? "1");
 
-  const updateUrl = useCallback((newFilter: Filter, newSort: SearchSort, newPage: number) => {
+  function updateUrl(newFilter: Filter, newSort: SearchSort, newPage: number) {
     const params = buildSearchParams(newFilter, newSort, newPage);
     const query = params.toString();
-    window.history.pushState(
-      null,
-      "",
-      query ? `${window.location.pathname}?${query}` : window.location.pathname,
-    );
-    if (query && hasActiveSearchFilters(newFilter)) {
+    window.history.pushState(null, "", `?${query}`);
+    if (hasActiveSearchFilters(newFilter)) {
       setLastSearchState({
         query: newFilter.search,
         filter: newFilter,
@@ -50,43 +39,29 @@ export function useFeaturedSectionState(
         params: query,
       });
     }
-    setUrlSearchParams(new URLSearchParams(params));
-  }, []);
+  }
 
   useEffect(() => {
     setCanAnimate(true);
     const mediaQuery = window.matchMedia("(max-width: 767px)");
     const syncPageSize = () => setPageSize(mediaQuery.matches ? MOBILE_PAGE_SIZE : PAGE_SIZE);
-    const syncSearchParams = () => {
-      const nextParams = new URLSearchParams(window.location.search);
-      if (nextParams.get("hours") === "from_7") {
-        nextParams.set("hours", "open_at_7");
-        const query = nextParams.toString();
-        window.history.replaceState(
-          null,
-          "",
-          query ? `${window.location.pathname}?${query}` : window.location.pathname,
-        );
-      }
-      const nextFilter = filterFromSearchParams(nextParams);
-      setUrlSearchParams(nextParams);
-      setFilter(nextFilter);
-      setSortMode(sortFromSearchParams(nextParams));
-      setSearchInput(nextFilter.search ?? "");
-    };
 
     syncPageSize();
-    syncSearchParams();
-    window.addEventListener("popstate", syncSearchParams);
     mediaQuery.addEventListener("change", syncPageSize);
     return () => {
-      window.removeEventListener("popstate", syncSearchParams);
       mediaQuery.removeEventListener("change", syncPageSize);
     };
   }, []);
 
+  useEffect(() => {
+    setSearchInput(filter.search ?? "");
+    if (searchParams.get("hours") !== "from_7") return;
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("hours", "open_at_7");
+    window.history.replaceState(null, "", `?${nextParams}`);
+  }, [filter.search, searchParams]);
+
   function handleFilterChange(newFilter: Filter) {
-    setFilter(newFilter);
     setAnimationType("slide");
     updateUrl(newFilter, sortMode, 1);
     resultsRef.current?.scrollIntoView({
@@ -97,13 +72,7 @@ export function useFeaturedSectionState(
 
   function clampPage(lastPage: number) {
     const params = buildSearchParams(filter, sortMode, lastPage);
-    const query = params.toString();
-    window.history.replaceState(
-      null,
-      "",
-      query ? `${window.location.pathname}?${query}` : window.location.pathname,
-    );
-    setUrlSearchParams(new URLSearchParams(params));
+    window.history.replaceState(null, "", `?${params}`);
   }
 
   function handleSearchSubmit() {
@@ -136,7 +105,6 @@ export function useFeaturedSectionState(
     },
     handleSearchSubmit,
     handleSortChange: (nextSort: SearchSort) => {
-      setSortMode(nextSort);
       updateUrl(filter, nextSort, 1);
       resultsRef.current?.scrollIntoView({
         behavior: reduceMotion ? "auto" : "smooth",
