@@ -11,6 +11,7 @@ import SmartGallery from "@/components/SmartGallery";
 
 interface PageProps {
   params: Promise<{ locale: string; slug: string }>;
+  searchParams: Promise<{ checkout?: string | string[] }>;
 }
 
 const getCafe = cache(async (slug: string, locale: string) => {
@@ -92,8 +93,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function CafeDetailPage({ params }: PageProps) {
-  const { locale, slug } = await params;
+export default async function CafeDetailPage({ params, searchParams }: PageProps) {
+  const [{ locale, slug }, { checkout }] = await Promise.all([params, searchParams]);
 
   return (
     <>
@@ -104,6 +105,7 @@ export default async function CafeDetailPage({ params }: PageProps) {
         key={`${locale}:${slug}`}
         slug={slug}
         locale={locale}
+        checkout={checkout === "pass"}
         preview={
           <Suspense fallback={null}>
             <CafePreview slug={slug} locale={locale} />

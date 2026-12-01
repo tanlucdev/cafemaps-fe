@@ -4,7 +4,7 @@ test("lists the free and planned features and both Vietnamese prices", async ({ 
   await page.goto("/vi/pricing");
   const free = page.getByRole("region", { name: "Miễn phí" });
   await expect(free.getByText("Đánh dấu và xem bản đồ quán đã đi")).toBeVisible();
-  const pass = page.getByRole("region", { name: "Cafe Maps Pass" });
+  const pass = page.getByRole("region", { name: "Cafe Maps Plus" });
   await expect(pass.getByText(/Dự kiến thêm bình chọn/)).toBeVisible();
   await expect(pass.getByText(/10\.000\s*₫/)).toBeVisible();
   await expect(pass.getByText(/19\.000\s*₫/)).toBeVisible();
@@ -12,7 +12,7 @@ test("lists the free and planned features and both Vietnamese prices", async ({ 
 
 test("shows the English USD price and bank transfer amount", async ({ page }) => {
   await page.goto("/en/pricing");
-  const pass = page.getByRole("region", { name: "Cafe Maps Pass" });
+  const pass = page.getByRole("region", { name: "Cafe Maps Plus" });
   await expect(pass.getByText("$1", { exact: true })).toBeVisible();
   await expect(pass.getByText("/ 30 days", { exact: true })).toBeVisible();
   await expect(pass.getByText(/Pay VND\s*26,000 through your banking app/)).toBeVisible();

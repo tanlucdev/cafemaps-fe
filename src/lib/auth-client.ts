@@ -7,6 +7,7 @@ export interface AuthUser {
   id: string
   email: string
   displayName: string | null
+  detailPassExpiresAt?: string | null
   avatarUrl?: string | null
   role: string
 }
@@ -103,6 +104,11 @@ export async function getCurrentAccessToken(): Promise<string | null> {
 export function saveAuthReturnUrl() {
   if (typeof window === "undefined") return
   sessionStorage.setItem(AUTH_STORAGE_KEYS.returnUrl, window.location.href)
+}
+
+export function savePlusCheckoutAfterAuth(slug: string, returnUrl: string) {
+  sessionStorage.setItem(AUTH_STORAGE_KEYS.plusCheckout, slug)
+  sessionStorage.setItem(AUTH_STORAGE_KEYS.returnUrl, returnUrl)
 }
 
 function toSameOriginPath(value: string | null | undefined, fallback: string) {

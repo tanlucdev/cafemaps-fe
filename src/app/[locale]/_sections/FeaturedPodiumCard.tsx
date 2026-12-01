@@ -69,7 +69,7 @@ export default function FeaturedPodiumCard({
       )}
     >
       <div className="pointer-events-none absolute inset-0 z-10 rounded-[24px] bg-[radial-gradient(circle_at_24%_8%,rgba(255,229,178,0.16),transparent_34%),linear-gradient(180deg,rgba(255,255,255,0.06),transparent_42%)] opacity-90" />
-      <IntentPrefetchLink href={`/cafe/${cafe.slug}`} className="block" onClick={saveReturnUrl}>
+      <IntentPrefetchLink cafe={cafe} href={`/cafe/${cafe.slug}`} className="block" onClick={saveReturnUrl}>
         <div className={cn("relative overflow-hidden bg-(--background-secondary)", heightClass)}>
           {cafe.coverImage ? (
             <Image

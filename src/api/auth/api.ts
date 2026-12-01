@@ -27,6 +27,7 @@ export interface AuthUserResponse {
   displayName: string | null;
   role: string;
   createdAt: string;
+  detailPassExpiresAt?: string | null
   avatarUrl?: string | null;
 }
 

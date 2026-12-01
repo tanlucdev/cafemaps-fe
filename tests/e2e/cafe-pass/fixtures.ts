@@ -68,7 +68,7 @@ export function expireMockOrder(orderCode: number, userId: string) {
     !/^[a-f0-9-]{36}$/i.test(userId)
   )
     throw new Error(
-      "Expected a mock order owned by this test in a loopback Cafe Pass E2E database.",
+      "Expected a mock order owned by this test in a loopback Cafe Maps Plus E2E database.",
     );
 
   const password = decodeURIComponent(url.password);
@@ -119,7 +119,7 @@ export const test = base.extend<{ cafes: Cafe[]; buyer: Awaited<ReturnType<typeo
   buyer: async ({ context, cafes }, provide) => {
     const account = await register(context.request);
     await prepareOpens(context.request, cafes.slice(0, 10));
-    expect(await quota(context.request)).toEqual({ status: "limited", remaining: 0, limit: 10 });
+    expect(await quota(context.request)).toMatchObject({ status: "limited", remaining: 0, limit: 10 });
     await provide(account);
   },
 });

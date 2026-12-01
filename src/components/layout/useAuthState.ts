@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys"
 import { getAuthUser, refreshAuthUser } from "@/lib/auth-client"
 
 export function useAuthState() {
@@ -30,18 +31,23 @@ export function useAuthState() {
           setSessionHint(Boolean(nextUser))
           setIsAuthPending(false)
         })
-        .catch(() => {})
+        .catch(() => { if (active) setIsAuthPending(false) })
     }
     const refreshOnVisible = () => {
       if (document.visibilityState === "visible") refresh()
     }
 
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === AUTH_STORAGE_KEYS.user) syncUser()
+    }
+    window.addEventListener("storage", onStorage)
     window.addEventListener("cafe-auth-change", syncUser)
     window.addEventListener("focus", refresh)
     document.addEventListener("visibilitychange", refreshOnVisible)
     refresh()
     return () => {
       active = false
+      window.removeEventListener("storage", onStorage)
       window.removeEventListener("cafe-auth-change", syncUser)
       window.removeEventListener("focus", refresh)
       document.removeEventListener("visibilitychange", refreshOnVisible)

@@ -5,17 +5,17 @@ import { motion } from "framer-motion";
 import { MapPin, Navigation, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import IntentPrefetchLink from "@/components/cafe/IntentPrefetchLink";
-import CafeStatsBadge from "@/components/cafe/CafeStatsBadge";
+import CafeCardStats from "./CafeCardStats";
 import SaveButton from "@/components/cafe/SaveButton";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys";
-import { formatCafeArea, getCafeTagTranslation, VIBE_TRANSLATION_KEYS } from "@/lib/cafe-labels";
+import { formatCafeArea } from "@/lib/cafe-labels";
 import { formatCafeDistanceParts, formatDistanceKm } from "@/lib/distance";
 import { getCafeOpenStatus } from "@/lib/opening-hours";
 import { cn, formatPrice } from "@/lib/utils";
 import { coverObjectPosition } from "@/lib/cover-image";
 import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
-import { ratingFor, VIBE_TAG_CLASSES, type CafeCardProps } from "@/components/cafe/shared";
+import { ratingFor, type CafeCardProps } from "@/components/cafe/shared";
 
 export default function CafeCard({
   cafe,
@@ -29,7 +29,6 @@ export default function CafeCard({
   onSavedChange,
 }: CafeCardProps) {
   const tCafe = useTranslations("cafe");
-  const tFilters = useTranslations("filters");
   const isSlide = animationType === "slide";
   const reduceMotion = usePrefersReducedMotion();
   const isCinematic = variant === "cinematic";
@@ -50,7 +49,6 @@ export default function CafeCard({
   });
   const mobileImageMeta = mobileDistanceText || district;
   const locationText = [district, distanceText].filter(Boolean).join(" • ");
-  const tags = cafe.vibes.length > 0 ? cafe.vibes.slice(0, 3) : cafe.purposes.slice(0, 3);
   const rating = ratingFor(cafe, index);
   const revealInitial = isSlide
     ? { opacity: 0, y: reduceMotion ? 0 : 20, scale: reduceMotion ? 1 : 0.98 }
@@ -90,6 +88,7 @@ export default function CafeCard({
       )}
     >
       <IntentPrefetchLink
+        cafe={cafe}
         href={href}
         className="block outline-none focus-visible:ring-2 focus-visible:ring-[#ffe3b7]"
         onClick={saveReturnUrl}
@@ -194,6 +193,7 @@ export default function CafeCard({
 
       {/* Text content */}
       <IntentPrefetchLink
+        cafe={cafe}
         href={href}
         className="block flex-1 outline-none focus-visible:ring-2 focus-visible:ring-[#ffe3b7]"
         onClick={saveReturnUrl}
@@ -274,46 +274,7 @@ export default function CafeCard({
             )}
           </div>
 
-          {(tags.length > 0 || cafe.viewCount !== undefined) && (
-            <div
-              className={cn(
-                "flex flex-wrap items-center gap-1.5",
-                mobileCompact && "hidden md:flex",
-              )}
-            >
-              {tags.map((tag) => {
-                const translation = getCafeTagTranslation(tag);
-                const classKey = VIBE_TRANSLATION_KEYS[tag] ?? tag;
-                const label = translation
-                  ? tFilters(
-                      `${translation.group}.${translation.key}` as Parameters<typeof tFilters>[0],
-                    )
-                  : tag;
-                return (
-                  <span
-                    key={tag}
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 text-[11px] font-medium",
-                      isCinematic
-                        ? "border border-[#ffe3b7]/12 bg-[#fff1d6]/9 text-[#fff0d4]/78"
-                        : (VIBE_TAG_CLASSES[classKey] ??
-                            "bg-[#EDE5DB] text-[#6B5B3E] dark:bg-[#2A211B] dark:text-[#D9C4B2]"),
-                    )}
-                  >
-                    {label}
-                  </span>
-                );
-              })}
-              <span className="ml-auto">
-                <CafeStatsBadge
-                  cafeId={cafe.id}
-                  viewCount={cafe.viewCount}
-                  locale={locale}
-                  variant={isCinematic ? "cinematic" : "default"}
-                />
-              </span>
-            </div>
-          )}
+          <CafeCardStats cafe={cafe} locale={locale} mobileCompact={mobileCompact} isCinematic={isCinematic} />
         </div>
       </IntentPrefetchLink>
 

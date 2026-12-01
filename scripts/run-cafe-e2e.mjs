@@ -70,7 +70,7 @@ process.on("SIGINT", onInterrupt);
 process.on("SIGTERM", onTerminate);
 
 function start(command, args, options = {}) {
-  if (interrupted && !cleaning) throw new Error("Cafe Pass E2E run interrupted.");
+  if (interrupted && !cleaning) throw new Error("Cafe Maps Plus E2E run interrupted.");
   const child = spawn(command, args, {
     cwd: frontend,
     env,
@@ -149,7 +149,7 @@ let created = false;
 try {
   await pg("pg_dump", source, ["--format=custom", "--file", dump]).done;
   // Complete CREATE before reacting to a signal so cleanup knows whether this run owns the DB.
-  if (interrupted) throw new Error("Cafe Pass E2E run interrupted.");
+  if (interrupted) throw new Error("Cafe Maps Plus E2E run interrupted.");
   const create = pg("psql", admin, [
     "-X",
     "-v",
@@ -166,7 +166,7 @@ try {
     `
     DO $$ BEGIN
       IF (SELECT count(*) FROM cafes WHERE is_published AND NOT is_hidden) < 18 THEN
-        RAISE EXCEPTION 'Cafe Pass E2E requires at least 18 public cafés in the source database';
+        RAISE EXCEPTION 'Cafe Maps Plus E2E requires at least 18 public cafés in the source database';
       END IF;
     END $$;
     SELECT next_reconcile_at FROM cafe_detail_payments LIMIT 0;

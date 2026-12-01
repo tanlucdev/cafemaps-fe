@@ -49,7 +49,7 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
-## Cafe Maps Pass end-to-end tests
+## Cafe Maps Plus end-to-end tests
 
 Use Node.js 22, Yarn, and `psql`, `pg_dump`, and `pg_restore` from the same PostgreSQL major version as the local server. Install dependencies in both worktrees and generate the backend Prisma client with `yarn prisma:generate`. The runner defaults to the sibling `be-cafe-detail-access` worktree. Set `CAFE_E2E_BACKEND_DIR` if it lives elsewhere.
 
