@@ -8,8 +8,8 @@ import { filterFromSearchParams, sortFromSearchParams } from "@/lib/search-state
 import { createHomeJsonLd } from "@/lib/structured-data";
 import { stringifyJsonLd } from "@/lib/json-ld";
 import { routing } from "@/i18n/routing";
-import FeaturedSection from "../_sections/FeaturedSection";
-import { PAGE_SIZE } from "../_sections/featured-section-helpers";
+import FeaturedSection from "../../_sections/FeaturedSection";
+import { PAGE_SIZE } from "../../_sections/featured-section-helpers";
 import { AUTH_COOKIE_KEYS } from "@/constants/auth-keys";
 import ChainsSection from "@/components/chains/ChainsSection";
 // import HomeSeoContent from "../_sections/HomeSeoContent";

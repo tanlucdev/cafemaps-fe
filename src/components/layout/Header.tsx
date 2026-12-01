@@ -106,7 +106,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
                 <Link
                   key={link.href}
                   href={link.href}
-                  prefetch={disablePrefetch ? false : undefined}
+                  prefetch={disablePrefetch && !link.primary ? false : undefined}
                   onClick={() => setPendingPathname(link.href)}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
