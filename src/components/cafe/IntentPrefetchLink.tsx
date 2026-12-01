@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
 
 type Props = Omit<ComponentProps<typeof Link>, "prefetch"> & {
-  cafe: { id: string };
+  cafe: { id: string; slug: string };
 };
 
 export default function IntentPrefetchLink({
@@ -32,7 +32,7 @@ export default function IntentPrefetchLink({
       onClick={(event) => {
         if (blocked) {
           event.preventDefault();
-          showQuotaNotice(loginRequired ? "login" : "quota", event.currentTarget);
+          showQuotaNotice({ reason: loginRequired ? "login" : "quota", slug: cafe.slug }, event.currentTarget);
           return;
         }
         onClick?.(event);

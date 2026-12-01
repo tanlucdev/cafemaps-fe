@@ -7,7 +7,7 @@ import { ApiError, cafeDetailQuotaKey, getCafeDetail, type CafeDetailQuota } fro
 import CafePaymentDialog from "@/components/cafe/CafePaymentDialog";
 import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
 import { Button, buttonVariants } from "@/components/ui/Button";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { saveAuthReturnUrl } from "@/lib/auth-client";
 import CafeDetailContent from "./CafeDetailContent";
 
@@ -16,15 +16,38 @@ type Props = {
   preview: ReactNode;
   locale: string;
   aboveReviews?: ReactNode;
+  checkout?: boolean;
 };
 type Detail = Awaited<ReturnType<typeof getCafeDetail>>;
 type Status = "loading" | "login-required" | "guest-quota-exhausted" | "quota-exhausted" | "cookie" | "failed";
 
 export default function CafeDetailAccess(props: Props) {
-  const { isAuthPending, scope } = useCafeDetailQuota();
-  return isAuthPending
-    ? <Preview {...props} status="loading" />
-    : <SessionDetail key={scope} {...props} />;
+  const { isAuthPending, quota, scope } = useCafeDetailQuota();
+  if (isAuthPending) return <Preview {...props} status="loading" />;
+  if (props.checkout && quota?.status !== "unlimited") return <PassCheckout key={scope} {...props} />;
+  return <SessionDetail key={scope} {...props} />;
+}
+
+function PassCheckout({ slug, preview }: Props) {
+  const t = useTranslations("cafe");
+  const { user, refreshPass } = useCafeDetailQuota();
+  const router = useRouter();
+  const cafePath = `/cafe/${encodeURIComponent(slug)}`;
+  const onPaid = useCallback(() => {
+    void refreshPass().catch(() => {}).then(() => router.replace(cafePath));
+  }, [cafePath, refreshPass, router]);
+
+  return (
+    <article className="mx-auto max-w-[960px] space-y-5 px-4 pt-24 pb-24 sm:px-6 lg:px-10">
+      {preview}
+      <div className="flex flex-wrap items-center gap-2">
+        <CafePaymentDialog cafeSlug={slug} requiresLogin={!user} onPaid={onPaid} explicitCheckout />
+        <Link href={cafePath} className={buttonVariants({ variant: "outline" })}>
+          {t("viewDetail")}
+        </Link>
+      </div>
+    </article>
+  );
 }
 
 function isFresh(quota: CafeDetailQuota | undefined) {
@@ -122,7 +145,7 @@ function SessionDetail({ slug, preview, locale, aboveReviews }: Props) {
     };
   }, [record, locale, queryClient, recordOpen, scope, slug]);
 
-  // Recheck a confirmed open when its month or Pass ends, even if the page stays open.
+  // Recheck a confirmed open when its month or Plus access ends, even if the page stays open.
   const expiresAt = detail && !detail.recordOpen ? detail.expiresAt : undefined;
   useEffect(() => {
     if (!expiresAt) return;

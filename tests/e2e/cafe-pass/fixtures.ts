@@ -68,7 +68,7 @@ export function expireMockOrder(orderCode: number, userId: string) {
     !/^[a-f0-9-]{36}$/i.test(userId)
   )
     throw new Error(
-      "Expected a mock order owned by this test in a loopback Cafe Pass E2E database.",
+      "Expected a mock order owned by this test in a loopback Cafe Maps Plus E2E database.",
     );
 
   const password = decodeURIComponent(url.password);

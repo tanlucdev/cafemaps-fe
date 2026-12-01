@@ -1,5 +1,5 @@
 import type { Page, Response } from "@playwright/test";
-import { cafePath, expect, expectDetail, expireMockOrder, paymentPath, test } from "./fixtures";
+import { cafePath, expect, expectDetail, expireMockOrder, paymentPath, quota, register, test } from "./fixtures";
 
 const qrName = "Mã QR mô phỏng";
 const later = "Để sau";
@@ -34,20 +34,21 @@ test("resumes the same QR and replaces it after expiry", async ({ buyer, cafes, 
   const searchPath = `/vi?search=${encodeURIComponent(cafes[10].name)}`;
   await page.goto(searchPath);
   const locked = page.locator(`a[href="${cafePath(cafes[10])}"][aria-haspopup="dialog"]:visible`).first();
-  await expect(page.getByRole("button", { name: "Mua Pass", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Mua gói Plus", exact: true })).toHaveCount(0);
   await locked.focus();
   await page.keyboard.press("Enter");
-  await expect(dialog(page)).toHaveAccessibleName("Hết lượt mở quán mới");
+  await expect(dialog(page)).toHaveAccessibleName("Mở thêm quán cùng gói Plus");
+  await expect(dialog(page)).toHaveAccessibleDescription("Bạn đã dùng hết lượt xem miễn phí tháng này.");
+  await expect(dialog(page).getByText(/góp phần duy trì máy chủ và hỗ trợ tụi mình tiếp tục phát triển website/)).toBeVisible();
   await expect(page).toHaveURL(searchPath);
   await dialog(page).getByRole("button", { name: "Đóng" }).click();
   await expect(locked).toBeFocused();
-  await page.goto(cafePath(cafes[10]));
-  await expect(dialog(page)).toHaveAccessibleName("Mở thêm quán cùng Pass");
-  await expect(dialog(page).getByText(/10\.000\s*₫\s*\/ 30 ngày/)).toBeVisible();
-  await expect(dialog(page).getByText(/duy trì máy chủ/)).toBeVisible();
-  await expect(dialog(page).getByRole("button", { name: later })).toBeVisible();
-
-  const first = await mockOrder(await startCheckout(page, checkoutVi), 10_000);
+  await locked.click();
+  const initialPopup = await dialog(page).elementHandle();
+  const first = await mockOrder(await startCheckout(page, "Mua gói Plus"), 10_000);
+  await expect(page).toHaveURL(searchPath);
+  await expect(dialog(page)).toHaveAccessibleName("Quét mã để thanh toán");
+  expect(await dialog(page).evaluate((current, initial) => current === initial, initialPopup)).toBeTruthy();
   const qr = dialog(page).getByRole("img", { name: qrName });
   const timer = dialog(page).getByRole("timer");
   await expect(qr).toHaveAttribute("src", first.qrImage);
@@ -57,10 +58,9 @@ test("resumes the same QR and replaces it after expiry", async ({ buyer, cafes, 
 
   await dialog(page).getByRole("button", { name: later }).click();
   await expect(dialog(page)).toBeHidden();
-  await page.getByRole("button", { name: checkoutVi }).click();
-  await expect(qr).toHaveAttribute("src", first.qrImage);
-
-  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(locked).toBeFocused();
+  await page.goto(cafePath(cafes[10]));
+  await expect(dialog(page).getByText(/duy trì máy chủ/)).toBeVisible();
   const resumed = await mockOrder(await startCheckout(page, checkoutVi), 10_000);
   expect(resumed.orderCode).toBe(first.orderCode);
   expect(resumed.expiresAt).toBe(first.expiresAt);
@@ -105,6 +105,39 @@ test("English checkout charges VND 26,000 and explains a pending order in the ot
   );
 });
 
+test("guest can sign in directly for checkout without consuming a free open", { tag: "@iphone" }, async ({
+  context, page, isMobile,
+}) => {
+  if (!isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await quota(context.request);
+  const account = await register(context.request);
+  await page.goto("/en/profile");
+  await page.getByRole("button", { name: "Tài khoản" }).click();
+  await page.getByRole("button", { name: "Log out", exact: true }).click();
+  await expect(page).toHaveURL("/en");
+  const locked = page.locator('a[href^="/en/cafe/"][aria-haspopup="dialog"]:visible').first();
+  const selected = (await locked.getAttribute("href"))!;
+  await locked.click();
+  await expect(dialog(page)).toBeInViewport({ ratio: 1 });
+  await expect(dialog(page)).toHaveAccessibleDescription("Sign back in to view café details.");
+  await expect(dialog(page).getByText("Every Plus purchase helps cover server costs and fund continued development of Cafe Maps.")).toBeVisible();
+  await expect(dialog(page).getByText("Unlimited café photos and menus for 30 days")).toBeVisible();
+  await dialog(page).getByRole("link", { name: "Sign in to get Plus" }).click();
+  await page.locator('input[type="email"]').fill(account.email);
+  await page.locator('input[autocomplete="current-password"]').fill(account.password);
+  const autoCheckout = page.waitForResponse((response) =>
+    isCheckout(response.url()) && response.request().method() === "POST",
+  );
+  await page.locator("form").getByRole("button", { name: "Let’s go", exact: true }).click();
+  await expect(page).toHaveURL(selected + "?checkout=pass");
+  await mockOrder(await autoCheckout, 26_000);
+  await expect(dialog(page).getByRole("img", { name: "Demo QR code" })).toBeVisible();
+  expect(await quota(context.request)).toMatchObject({ status: "limited", remaining: 10 });
+  await dialog(page).getByRole("button", { name: "Complete simulation" }).click();
+  await expect(page).toHaveURL(selected);
+  await expectDetail(page);
+});
+
 test("allows retry after a failed checkout request", async ({ buyer, cafes, page }) => {
   expect(buyer.id).toBeTruthy();
   await page.goto(cafePath(cafes[10]));
@@ -115,7 +148,7 @@ test("allows retry after a failed checkout request", async ({ buyer, cafes, page
   );
   await dialog(page).getByRole("button", { name: checkoutVi }).click();
   await expect(dialog(page).getByRole("status")).toHaveText(/Chưa tạo được mã QR. Hãy thử lại/);
-  await mockOrder(await startCheckout(page, checkoutVi), 10_000);
+  await mockOrder(await startCheckout(page, "Thử lại"), 10_000);
   await expect(dialog(page).getByRole("img", { name: qrName })).toBeVisible();
 });
 
@@ -135,7 +168,9 @@ for (const width of [undefined, 320, 390]) {
       const completeButton = dialog(page).getByRole("button", { name: complete });
       await qr.scrollIntoViewIfNeeded();
       await expect(qr).toBeInViewport({ ratio: 0.95 });
-      await dialog(page).getByRole("button", { name: later }).click({ trial: true });
+      const laterButton = dialog(page).getByRole("button", { name: later });
+      await laterButton.click({ trial: true });
+      expect((await laterButton.boundingBox())?.width).toBeCloseTo((await completeButton.boundingBox())!.width);
       await completeButton.scrollIntoViewIfNeeded();
       await expect(completeButton).toBeInViewport();
       const [response] = await Promise.all([

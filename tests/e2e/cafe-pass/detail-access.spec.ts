@@ -234,15 +234,16 @@ test("ten guest opens, revisits and reloads, then sign-in prompt", async ({ page
   const locked = page.locator(`a[href="${cafePath(cafes[10])}"][aria-haspopup="dialog"]:visible`).first();
   await locked.click();
   await expect(page).toHaveURL(searchPath);
-  await expect(page.getByRole("dialog", { name: "Hết lượt mở quán mới" }).getByRole("button", { name: "Đóng" })).toBeVisible();
-  await expect(page.getByRole("dialog").getByRole("link")).toHaveCount(0);
+  const notice = page.getByRole("dialog", { name: "Mở thêm quán cùng gói Plus" });
+  await expect(notice.getByRole("link", { name: "Đăng nhập để mua gói Plus" })).toHaveAttribute("href", /checkout%3Dpass/);
+  await expect(notice.getByRole("link", { name: "Xem gói Plus" })).toHaveAttribute("href", /pricing.*#pass-plan/);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(notice).toBeHidden();
   await page.goto(`/vi?search=${encodeURIComponent(cafes[0].name)}`);
   await expect(page.locator(`a[href="${cafePath(cafes[0])}"]:visible`).first()).toBeVisible();
   await page.goto(cafePath(cafes[10]));
   await expect(
-    page.getByRole("dialog").getByRole("link", { name: "Đăng nhập để mua Pass" }),
+    page.getByRole("dialog").getByRole("link", { name: "Đăng nhập để mua gói Plus" }),
   ).toBeVisible();
 });
 
@@ -278,7 +279,7 @@ test("sign-in merges only the two oldest guest opens and logout requires sign-in
     }
     for (const cafe of cafes.slice(10, 13)) {
       await page.goto(cafePath(cafe));
-      await expect(page.getByRole("dialog", { name: "Mở thêm quán cùng Pass" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Mở thêm quán cùng gói Plus" })).toBeVisible();
       await page.getByRole("button", { name: "Để sau" }).click();
       await expect(page.getByRole("heading", { level: 1, name: cafe.name })).toBeVisible();
       await expect(page.getByRole("article").getByRole("button", { name: "Chia sẻ" })).toHaveCount(

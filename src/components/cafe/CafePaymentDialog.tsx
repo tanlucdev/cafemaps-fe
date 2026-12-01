@@ -1,29 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { ArrowUpRight, Heart, ScanLine } from "lucide-react";
+import { ArrowUpRight, Heart, LoaderCircle, ScanLine } from "lucide-react";
 import { ApiError } from "@/apis/http";
 import { cafePassPricingQueryKey, completeMockCafeCheckout, getCafeCheckoutStatus, getCafePassPricing, startCafeCheckout } from "@/apis/payments";
 import { checkoutSecondsRemaining, paymentStatusInterval } from "@/apis/payments/checkout-timing";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
-import { saveAuthReturnUrl } from "@/lib/auth-client";
+import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys";
 import { cn } from "@/lib/utils";
-
-const primaryAction = "min-h-11 rounded-full bg-[var(--accent)] px-4 font-bold text-[var(--card-foreground)] transition-colors hover:bg-[color-mix(in_srgb,var(--accent)_86%,white)] [a]:hover:bg-[color-mix(in_srgb,var(--accent)_86%,white)] focus-visible:ring-[var(--accent)] dark:text-[var(--accent-foreground)]";
+import { savePlusCheckoutAfterAuth } from "@/lib/auth-client";
+import CafePlusDialogFrame, { plusPrimaryAction } from "./CafePlusDialogFrame";
 
 export default function CafePaymentDialog({
   cafeSlug,
   requiresLogin,
   onPaid,
+  explicitCheckout = false,
+  embedded = false,
+  onComparePlans,
 }: {
   cafeSlug: string;
   requiresLogin: boolean;
   onPaid: () => void;
+  explicitCheckout?: boolean;
+  embedded?: boolean;
+  onComparePlans?: () => void;
 }) {
   const t = useTranslations("cafe");
   const format = useFormatter();
@@ -34,13 +40,30 @@ export default function CafePaymentDialog({
     mutationFn: () => startCafeCheckout(locale),
     onSuccess: () => setNow(Date.now()),
   });
+  const hasAutoStarted = useRef(false);
+  const paymentTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (embedded) paymentTitle.current?.focus(); }, [embedded]);
+  const start = checkout.mutate;
+
+  useEffect(() => {
+    if (requiresLogin || hasAutoStarted.current) return;
+    if (!embedded && (!explicitCheckout || sessionStorage.getItem(AUTH_STORAGE_KEYS.plusCheckout) !== cafeSlug)) return;
+    // Start after the mutation observer has subscribed, including during development remounts.
+    const scheduled = window.setTimeout(() => {
+      hasAutoStarted.current = true;
+      if (!embedded) sessionStorage.removeItem(AUTH_STORAGE_KEYS.plusCheckout);
+      start();
+    }, 0);
+    return () => window.clearTimeout(scheduled);
+  }, [requiresLogin, embedded, explicitCheckout, cafeSlug, start]);
+
   const order = checkout.data?.status === "pending" ? checkout.data : null;
   const expiresAt = order ? Date.parse(order.expiresAt) : 0;
   const secondsLeft = checkoutSecondsRemaining(expiresAt, now);
   const { data: pricing } = useQuery({
     queryKey: [...cafePassPricingQueryKey, locale],
     queryFn: ({ signal }) => getCafePassPricing(locale, signal),
-    enabled: open && !order,
+    enabled: open && !order && !embedded && !checkout.isPending,
     staleTime: 0,
     retry: false,
   });
@@ -95,6 +118,7 @@ export default function CafePaymentDialog({
   const amount = showUsd ? `$${displayUsd}` : bankAmount;
   const label = requiresLogin ? t("paymentSignIn") :
     bankAmount ? t("paymentPayAmount", { amount: bankAmount }) : t("paymentStart");
+  const returnUrl = `/${locale}/cafe/${encodeURIComponent(cafeSlug)}?checkout=pass`;
   const pricingHref = {
     pathname: "/pricing",
     query: { cafe: cafeSlug },
@@ -115,92 +139,110 @@ export default function CafePaymentDialog({
     };
   }, [expiresAt, open, payment.data?.status, showQr]);
 
+  const creating = checkout.isPending || (embedded && !checkout.isError && !checkout.data);
+  const body = (
+    <div className="space-y-4">
+      <header>
+        <Dialog.Title ref={paymentTitle} tabIndex={embedded ? -1 : undefined} className="text-xl leading-tight font-black tracking-tight outline-none sm:text-2xl">
+          {t(showQr ? "paymentScanTitle" : creating ? "paymentCreating" : "paymentTitle")}
+        </Dialog.Title>
+        <Dialog.Description className="mt-1.5 text-sm leading-relaxed text-[var(--foreground-muted)]">
+          {t(showQr ? order.mock ? "paymentMockNotice" : "paymentScan" : explicitCheckout || embedded ? "paymentCheckoutOffer" : "paymentOffer")}
+        </Dialog.Description>
+        {amount && <p className="mt-2 text-sm font-bold tabular-nums">{t("paymentPricePeriod", { amount })}</p>}
+        {showUsd && <p className="mt-1 text-sm text-[var(--foreground-muted)]">{t("paymentBankAmount", { amount: bankAmount })}</p>}
+        {!showQr && !creating && <p className="mt-1 text-sm text-[var(--foreground-muted)]">{t("paymentBenefit")}</p>}
+      </header>
+
+      {creating && (
+        <div role="status" aria-label={t("paymentCreating")} className="mx-auto grid aspect-square w-full max-w-44 place-items-center rounded-2xl bg-[var(--background-secondary)]">
+          <LoaderCircle size={26} className="motion-safe:animate-spin text-[var(--focus)]" aria-hidden="true" />
+        </div>
+      )}
+
+      {!showQr && !creating && !embedded && (
+        <p className="flex items-start gap-2 text-sm leading-relaxed text-[var(--foreground-muted)]">
+          <Heart size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden />
+          {t("paymentSupport")}
+        </p>
+      )}
+
+      {showQr && (
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-3 text-center">
+          <div className="mx-auto w-full max-w-48 rounded-xl bg-white p-2 shadow-sm ring-1 ring-[var(--border)]">
+            <Image
+              src={order.qrImage}
+              alt={t(order.mock ? "paymentMockQr" : "paymentQrAlt", { amount: bankAmount })}
+              width={256}
+              height={256}
+              unoptimized
+              className="aspect-square h-auto w-full [image-rendering:pixelated]"
+            />
+          </div>
+          <p role="timer" className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold tabular-nums text-[var(--foreground)]">
+            <ScanLine size={14} aria-hidden />
+            {t("paymentExpiresTime", {
+              time: `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`,
+            })}
+          </p>
+        </div>
+      )}
+      <div role="status" className={showQr ? "flex items-center justify-center gap-2 text-center text-xs font-semibold text-[var(--foreground-muted)]" : "text-sm text-[var(--foreground-muted)] empty:hidden"}>
+        {showQr && <><span className="size-1.5 shrink-0 rounded-full bg-[var(--sage)]" aria-hidden />{t("paymentPending")}</>}
+        {expired && t("paymentExpired")}
+        {completeMock.isError && t("paymentMockError")}
+        {checkout.isError && t(
+          localeMismatch ? "paymentLocaleMismatch" : preparing ? "paymentPreparing" : rateLimited ? "paymentRateLimited" :
+          offerReserved ? "paymentOfferReserved" : unavailable ? "paymentUnavailable" : "paymentError",
+        )}
+      </div>
+      <div className={`gap-2 ${showQr ? "grid auto-cols-fr grid-flow-col [&>*]:h-auto [&>*]:px-2 [&>*]:py-2 [&>*]:whitespace-normal" : "flex flex-wrap justify-end"}`}>
+        <Dialog.Close render={<Button type="button" variant="outline" className="min-h-11 rounded-xl border-[var(--border)] bg-transparent px-4 font-bold text-[var(--foreground)] transition-colors hover:bg-[var(--accent-light)]" />}>
+          {t("paymentLater")}
+        </Dialog.Close>
+        {requiresLogin ? (
+          <Link
+            href={{ pathname: "/login", query: { returnUrl } }}
+            className={cn(buttonVariants({ variant: "ghost" }), plusPrimaryAction)}
+            onNavigate={() => savePlusCheckoutAfterAuth(cafeSlug, returnUrl)}
+          >
+            {label}
+          </Link>
+        ) : showQr && order.mock ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className={plusPrimaryAction}
+            disabled={completeMock.isPending || completeMock.data?.status === "paid"}
+            onClick={() => completeMock.mutate(order.orderCode)}
+          >
+            {t("paymentMockComplete")}
+          </Button>
+        ) : showQr && order.checkoutUrl ? (
+          <a href={order.checkoutUrl} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "ghost" }), plusPrimaryAction)}>
+            {t("paymentOpenPayos")} <ArrowUpRight size={15} aria-hidden />
+          </a>
+        ) : !creating && (
+          <Button type="button" variant="ghost"
+            className={plusPrimaryAction} disabled={checkout.isPending} onClick={() => { completeMock.reset(); checkout.mutate(); }}>
+            {expired ? t("paymentRenewQr") : checkout.isError ? t("detailRetry") : label}
+          </Button>
+        )}
+      </div>
+      {!showQr && !creating && (
+        <Link href={pricingHref} prefetch={false} onNavigate={onComparePlans} className="block w-fit rounded-sm text-sm font-semibold text-[var(--foreground)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]">
+          {t("paymentComparePlans")}
+        </Link>
+      )}
+    </div>
+  );
+
+  if (embedded) return body;
+
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Trigger render={<Button type="button" />}>{label}</Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-[5px]" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-[101] max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[25rem] -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto rounded-[1.75rem] border border-[var(--border)] bg-[var(--surface-raised)] p-5 text-[var(--foreground)] shadow-2xl sm:p-6">
-          <header>
-            <Dialog.Title className="text-2xl leading-tight font-black tracking-[-0.035em]">
-              {t(showQr ? "paymentScanTitle" : "paymentTitle")}
-            </Dialog.Title>
-            <Dialog.Description className="mt-2 text-sm leading-relaxed text-[var(--foreground-muted)]">
-              {t(showQr ? order.mock ? "paymentMockNotice" : "paymentScan" : "paymentOffer")}
-            </Dialog.Description>
-            {amount && <p className="mt-3 text-sm font-semibold tabular-nums">{t("paymentPricePeriod", { amount })}</p>}
-            {showUsd && <p className="mt-1 text-sm text-[var(--foreground-muted)]">{t("paymentBankAmount", { amount: bankAmount })}</p>}
-            {!showQr && <p className="mt-1 text-sm text-[var(--foreground-muted)]">{t("paymentBenefit")}</p>}
-          </header>
-
-          <p className="flex items-start gap-2 text-sm leading-relaxed text-[var(--foreground-muted)]">
-            <Heart size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden />
-            {t("paymentSupport")}
-          </p>
-
-          {showQr && (
-            <div className="rounded-2xl bg-[var(--accent-light)] px-3 py-3 text-center">
-              <div className="mx-auto w-full max-w-56 rounded-xl bg-white p-1 ring-1 ring-[var(--border)]">
-                <Image
-                  src={order.qrImage}
-                  alt={t(order.mock ? "paymentMockQr" : "paymentQrAlt", { amount: bankAmount })}
-                  width={256}
-                  height={256}
-                  unoptimized
-                  className="aspect-square h-auto w-full"
-                />
-              </div>
-              <p role="timer" className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold tabular-nums text-[var(--foreground)]">
-                <ScanLine size={14} aria-hidden />
-                {t("paymentExpiresTime", {
-                  time: `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`,
-                })}
-              </p>
-            </div>
-          )}
-          <div role="status" className={showQr ? "flex items-center justify-center gap-2 text-center text-xs font-semibold text-[var(--foreground-muted)]" : "text-sm text-[var(--foreground-muted)] empty:hidden"}>
-            {showQr && <><span className="size-1.5 shrink-0 rounded-full bg-[var(--sage)]" aria-hidden />{t("paymentPending")}</>}
-            {expired && t("paymentExpired")}
-            {completeMock.isError && t("paymentMockError")}
-            {checkout.isError && t(
-              localeMismatch ? "paymentLocaleMismatch" : preparing ? "paymentPreparing" : rateLimited ? "paymentRateLimited" :
-              offerReserved ? "paymentOfferReserved" : unavailable ? "paymentUnavailable" : "paymentError",
-            )}
-          </div>
-          <div className={`gap-2 ${showQr ? "grid grid-cols-[1fr_1.35fr]" : "flex flex-wrap justify-end"}`}>
-            <Dialog.Close render={<Button type="button" variant="outline" className="min-h-11 rounded-full border-[var(--border)] bg-transparent text-[var(--foreground)] transition-colors hover:bg-[var(--accent-light)]" />}>
-              {t("paymentLater")}
-            </Dialog.Close>
-            {requiresLogin ? (
-              <Link href="/login" className={cn(buttonVariants(), primaryAction)} onClick={saveAuthReturnUrl}>
-                {label}
-              </Link>
-            ) : showQr && order.mock ? (
-              <Button
-                type="button"
-                className={primaryAction}
-                disabled={completeMock.isPending || completeMock.data?.status === "paid"}
-                onClick={() => completeMock.mutate(order.orderCode)}
-              >
-                {t("paymentMockComplete")}
-              </Button>
-            ) : showQr && order.checkoutUrl ? (
-              <a href={order.checkoutUrl} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants(), primaryAction)}>
-                {t("paymentOpenPayos")} <ArrowUpRight size={15} aria-hidden />
-              </a>
-            ) : (
-              <Button type="button" className={primaryAction} disabled={checkout.isPending} onClick={() => { completeMock.reset(); checkout.mutate(); }}>
-                {checkout.isPending ? t("paymentCreating") : expired ? t("paymentRenewQr") : label}
-              </Button>
-            )}
-          </div>
-          {!showQr && (
-            <Link href={pricingHref} prefetch={false} className="block w-fit rounded-sm text-sm font-semibold text-[var(--foreground)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]">
-              {t("paymentComparePlans")}
-            </Link>
-          )}
-        </Dialog.Popup>
-      </Dialog.Portal>
+      <CafePlusDialogFrame compact>{body}</CafePlusDialogFrame>
     </Dialog.Root>
   );
 }

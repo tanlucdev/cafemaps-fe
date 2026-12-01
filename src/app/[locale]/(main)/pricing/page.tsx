@@ -33,7 +33,7 @@ const copy = {
     included: "Gồm mọi quyền lợi của gói Miễn phí",
     payment: "Thanh toán một lần, không tự gia hạn",
     preview: "Sắp mở bán",
-    supportBody: "Tìm quán và xem lại những quán đã mở vẫn miễn phí. Pass dành cho lúc bạn muốn khám phá thêm ảnh và menu của nhiều quán hơn.",
+    supportBody: "Tìm quán và xem lại những quán đã mở vẫn miễn phí. Gói Plus dành cho lúc bạn muốn khám phá thêm ảnh và menu của nhiều quán hơn.",
     planned: "Dự kiến thêm bình chọn để cả nhóm chọn quán cho buổi hẹn.",
     backToCafe: "Quay lại quán đang xem",
     owner: "Bạn là chủ quán?",
@@ -66,7 +66,7 @@ const copy = {
     included: "Everything in Free, plus",
     payment: "One-time payment, no automatic renewal",
     preview: "Coming soon",
-    supportBody: "Finding cafés and reopening ones you’ve already viewed are free. Get the Pass when you want to explore more photos and menus.",
+    supportBody: "Finding cafés and reopening ones you’ve already viewed are free. Get Plus when you want to explore more photos and menus.",
     planned: "Planned feature: let your group vote on a café for a meetup.",
     backToCafe: "Back to the café",
     owner: "Own a café?",
@@ -120,7 +120,7 @@ export default async function PricingPage({ params, searchParams }: PageProps) {
       icon: Coffee,
     },
     {
-      name: "Cafe Maps Pass",
+      name: messages("plusPlanName"),
       description: t.passDescription,
       price: displayUsd !== undefined ? `$${displayUsd}` :
         pricing ? currency.format(launch?.launchPrice ?? pricing.standardPrice) : t.priceUnavailable,

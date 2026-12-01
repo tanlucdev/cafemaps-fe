@@ -1,16 +1,15 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Dialog } from "@base-ui/react/dialog";
-import { useTranslations } from "next-intl";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ApiError, cafeDetailQuotaKey, getCafeDetailQuota, recordCafeDetailOpen,
   type CafeDetailQuota, type CafeOpenResult,
 } from "@/apis/cafes";
-import { Button } from "@/components/ui/Button";
+import CafeQuotaNotice, { type QuotaNotice } from "@/components/cafe/CafeQuotaNotice";
 import { useAuthState } from "@/components/layout/useAuthState";
 import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys";
+import { useRouter } from "@/i18n/navigation";
 import { getAuthUser, refreshAuthUser } from "@/lib/auth-client";
 
 const changeKey = "cafe-detail-quota-change";
@@ -21,11 +20,9 @@ function notifyTabs(kind: "open" | "paid") {
   } catch {}
 }
 
-type QuotaNotice = "login" | "quota";
-
 type QuotaContext = ReturnType<typeof useAuthState> & {
   quota?: CafeDetailQuota;
-  showQuotaNotice: (reason: QuotaNotice, trigger: HTMLElement) => void;
+  showQuotaNotice: (notice: QuotaNotice, trigger: HTMLElement) => void;
   scope: string;
   readQuota: (force?: boolean) => Promise<CafeDetailQuota>;
   recordOpen: (slug: string, cafeId: string) => Promise<CafeOpenResult>;
@@ -42,12 +39,14 @@ export function useCafeDetailQuota() {
 
 export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
   const auth = useAuthState();
-  const t = useTranslations("cafe");
+  const router = useRouter();
   const [notice, setNotice] = useState<QuotaNotice | null>(null);
+  const [noticeOpen, setNoticeOpen] = useState(false);
   const noticeTrigger = useRef<HTMLElement>(null);
-  const showQuotaNotice = useCallback((reason: QuotaNotice, trigger: HTMLElement) => {
+  const showQuotaNotice = useCallback((notice: QuotaNotice, trigger: HTMLElement) => {
     noticeTrigger.current = trigger;
-    setNotice(reason);
+    setNotice(notice);
+    setNoticeOpen(true);
   }, []);
   const { user, isAuthPending } = auth;
   const queryClient = useQueryClient();
@@ -204,30 +203,27 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
     };
   }
 
+  const closeNotice = () => setNoticeOpen(false);
+  const completeNoticeCheckout = useCallback(() => {
+    if (!notice) return;
+    setNoticeOpen(false);
+    void refreshPass().catch(() => {}).then(() => router.push(`/cafe/${encodeURIComponent(notice.slug)}`));
+  }, [notice, refreshPass, router]);
+
   return (
     <Context.Provider value={{ ...auth, quota: displayQuota, showQuotaNotice, scope, readQuota, recordOpen, refreshPass }}>
       {children}
-      <Dialog.Root open={notice !== null} onOpenChange={(open) => { if (!open) setNotice(null); }}>
-        <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-[100] bg-black/40" />
-          <Dialog.Popup
-            finalFocus={noticeTrigger}
-            className="fixed top-1/2 left-1/2 z-[101] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-[var(--border)] bg-[var(--surface-raised)] p-5 text-[var(--foreground)] shadow-2xl"
-          >
-            <Dialog.Title className="text-xl font-black">
-              {t(notice === "login" ? "detailSignIn" : "detailQuotaTitle")}
-            </Dialog.Title>
-            {notice === "quota" && (
-              <Dialog.Description className="mt-2 text-sm text-[var(--foreground-muted)]">
-                {t("detailQuota")}
-              </Dialog.Description>
-            )}
-            <Dialog.Close render={<Button className="mt-4 min-h-11 px-4" type="button" />}>
-              {t("detailNoticeClose")}
-            </Dialog.Close>
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
+      {notice && (
+        <CafeQuotaNotice
+          key={`${scope}:${notice.slug}`}
+          open={noticeOpen}
+          notice={notice}
+          isSignedIn={Boolean(user)}
+          trigger={noticeTrigger}
+          onClose={closeNotice}
+          onPaid={completeNoticeCheckout}
+        />
+      )}
     </Context.Provider>
   );
 }

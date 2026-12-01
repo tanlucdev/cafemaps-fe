@@ -106,6 +106,11 @@ export function saveAuthReturnUrl() {
   sessionStorage.setItem(AUTH_STORAGE_KEYS.returnUrl, window.location.href)
 }
 
+export function savePlusCheckoutAfterAuth(slug: string, returnUrl: string) {
+  sessionStorage.setItem(AUTH_STORAGE_KEYS.plusCheckout, slug)
+  sessionStorage.setItem(AUTH_STORAGE_KEYS.returnUrl, returnUrl)
+}
+
 function toSameOriginPath(value: string | null | undefined, fallback: string) {
   if (typeof window === "undefined") return fallback
   if (!value) return fallback
