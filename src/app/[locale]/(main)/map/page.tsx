@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { AUTH_COOKIE_KEYS } from "@/constants/auth-keys";
+import { isUnauthorizedError } from "@/apis/http";
 import { getVisitedCafeEntries } from "@/apis/visited";
 import { createLocalizedMetadata, normalizeLocale } from "@/lib/metadata";
 import MapPageClient from "./MapPageClient";
@@ -28,7 +29,12 @@ export async function generateMetadata({ params }: MapPageProps): Promise<Metada
 export default async function MapPage({ params }: MapPageProps) {
   const { locale } = await params;
   const token = (await cookies()).get(AUTH_COOKIE_KEYS.accessToken)?.value ?? null;
-  const visitedEntries = token ? await getVisitedCafeEntries(token, locale) : [];
+  const visitedEntries = token
+    ? await getVisitedCafeEntries(token, locale).catch((error: unknown) => {
+        if (isUnauthorizedError(error)) return [];
+        throw error;
+      })
+    : [];
 
   return (
     <MapPageClient

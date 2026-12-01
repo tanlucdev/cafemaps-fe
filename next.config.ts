@@ -39,6 +39,16 @@ const nextConfig: NextConfig = {
         destination: "/vi",
         permanent: true,
       },
+      {
+        source: "/:locale(vi|en)/maps",
+        destination: "/:locale/map",
+        permanent: true,
+      },
+      {
+        source: "/maps",
+        destination: "/vi/map",
+        permanent: true,
+      },
     ];
   },
   async headers() {
