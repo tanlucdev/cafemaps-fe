@@ -76,6 +76,7 @@ function CafeListRow({
       )}
     >
       <IntentPrefetchLink
+        cafe={cafe}
         href={`/cafe/${cafe.slug}`}
         className="flex min-w-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-[#ffe3b7]"
       >

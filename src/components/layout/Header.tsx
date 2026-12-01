@@ -3,12 +3,10 @@
 import { useState, useEffect } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
-import { cafeDetailQuotaKey, getCafeDetailQuota } from "@/apis/cafes";
+import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
 import { BadgeCheck, Bookmark, CalendarDays, PenLine, Compass, LogIn, LockKeyhole, Sparkles, Ticket, User } from "lucide-react";
 import LocaleSwitcher from "@/components/ui/LocaleSwitcher";
 import UserMenu from "@/components/layout/UserMenu";
-import { useAuthState } from "@/components/layout/useAuthState";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { ThemeToggle } from "@/components/providers/ThemeProvider";
@@ -17,15 +15,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const [pendingPathname, setPendingPathname] = useState<string | null>(null);
-  const { user, isAuthPending, isLoggedIn } = useAuthState();
-
-  const { data: quota } = useQuery({
-    queryKey: [...cafeDetailQuotaKey, user?.id ?? null],
-    queryFn: ({ signal }) => getCafeDetailQuota(signal),
-    enabled: !isAuthPending,
-    retry: false,
-    staleTime: 30_000,
-  });
+  const { quota, user, isAuthPending, isLoggedIn } = useCafeDetailQuota();
   const quotaLabel = quota?.status === "limited"
     ? t("detailQuotaRemaining", { remaining: quota.remaining, limit: quota.limit })
     : quota?.status === "unlimited"

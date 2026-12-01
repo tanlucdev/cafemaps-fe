@@ -1,133 +1,181 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { ApiError, cafeDetailQuotaKey, openCafeDetail } from "@/apis/cafes";
+import { ApiError, cafeDetailQuotaKey, getCafeDetail, type CafeDetailQuota } from "@/apis/cafes";
+import CafePaymentDialog from "@/components/cafe/CafePaymentDialog";
+import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
 import { Button, buttonVariants } from "@/components/ui/Button";
-import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys";
 import { Link } from "@/i18n/navigation";
-import { getAuthUser, saveAuthReturnUrl } from "@/lib/auth-client";
-import type { Cafe } from "@/types/cafe";
+import { saveAuthReturnUrl } from "@/lib/auth-client";
 import CafeDetailContent from "./CafeDetailContent";
-import CafeDetailLoading from "./CafeDetailLoading";
-import CafePaymentDialog from "./CafePaymentDialog";
 
-export default function CafeDetailAccess({
-  slug,
-  preview,
-  locale,
-  aboveReviews,
-}: {
+type Props = {
   slug: string;
   preview: ReactNode;
   locale: string;
   aboveReviews?: ReactNode;
-}) {
-  const t = useTranslations("cafe");
-  const [detail, setDetail] = useState<Cafe | null>(null);
-  const [status, setStatus] = useState<"loading" | "login" | "guest-quota" | "quota" | "cookie" | "failed">("loading");
-  const [attempt, setAttempt] = useState(0);
+};
+type Detail = Awaited<ReturnType<typeof getCafeDetail>>;
+type Status = "loading" | "login-required" | "guest-quota-exhausted" | "quota-exhausted" | "cookie" | "failed";
+
+export default function CafeDetailAccess(props: Props) {
+  const { isAuthPending, scope } = useCafeDetailQuota();
+  return isAuthPending
+    ? <Preview {...props} status="loading" />
+    : <SessionDetail key={scope} {...props} />;
+}
+
+function isFresh(quota: CafeDetailQuota | undefined) {
+  if (!quota) return false;
+  return Date.parse(quota.status === "unlimited" ? quota.expiresAt : quota.resetAt) > Date.now();
+}
+
+function SessionDetail({ slug, preview, locale, aboveReviews }: Props) {
   const queryClient = useQueryClient();
+  const { scope, quota, readQuota, recordOpen, refreshPass } = useCafeDetailQuota();
+  const detailKey = ["cafe-detail", scope, slug, locale];
+  const [detail, setDetail] = useState<Detail | undefined>(() => {
+    const cached = queryClient.getQueryData<Detail>(detailKey);
+    return cached && Date.parse(cached.expiresAt) > Date.now() ? cached : undefined;
+  });
+  const [status, setStatus] = useState<Status>("loading");
+  const [attempt, setAttempt] = useState(0);
 
   const retry = useCallback(() => {
-    setDetail(null);
+    setDetail(undefined);
     setStatus("loading");
-    setAttempt((previous) => previous + 1);
+    setAttempt((value) => value + 1);
   }, []);
+  const onPaid = useCallback(() => {
+    void refreshPass().then(retry).catch(() => setStatus("failed"));
+  }, [refreshPass, retry]);
 
+  const hasDetail = Boolean(detail);
   useEffect(() => {
+    if (hasDetail || status !== "loading") return;
     const controller = new AbortController();
-    const refreshQuota = () => {
-      const options = { queryKey: cafeDetailQuotaKey };
-      void queryClient.cancelQueries(options).then(() => queryClient.invalidateQueries(options));
-    };
-    void openCafeDetail(slug, locale, controller.signal)
-      .then((cafe) => {
-        if (controller.signal.aborted) return;
-        setDetail(cafe);
-        refreshQuota();
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        const code = error instanceof ApiError ? error.code : undefined;
-        switch (code) {
-          case "DETAIL_GUEST_QUOTA_EXHAUSTED":
-            refreshQuota();
-            setStatus("guest-quota");
-            break;
-          case "DETAIL_QUOTA_EXHAUSTED":
-            refreshQuota();
-            setStatus("quota");
-            break;
-          case "DETAIL_LOGIN_REQUIRED":
-            refreshQuota();
-            setStatus("login");
-            break;
-          case "DETAIL_COOKIE_REQUIRED":
-            setStatus("cookie");
-            break;
-          default:
-            setStatus("failed");
-        }
+    const { signal } = controller;
+    const load = () => getCafeDetail(slug, locale, signal);
+
+    const fetchDetail = async () => {
+      const initial = queryClient.getQueryData<CafeDetailQuota>([...cafeDetailQuotaKey, scope]);
+      const detail = await load().catch(async (error: unknown) => {
+        if (signal.aborted || !(error instanceof ApiError)) throw error;
+        if (!["DETAIL_READ_GRANT_REQUIRED", "DETAIL_LOGIN_REQUIRED", "DETAIL_GUEST_QUOTA_EXHAUSTED", "DETAIL_QUOTA_EXHAUSTED"].includes(error.code ?? "")) throw error;
+        await readQuota(isFresh(initial));
+        return load();
       });
+      if (signal.aborted) return;
 
-    let userId = getAuthUser()?.id;
-    const refresh = () => {
-      controller.abort();
-      retry();
+      const quota = queryClient.getQueryData<CafeDetailQuota>([...cafeDetailQuotaKey, scope]);
+      if (quota && quota.status === "limited" && isFresh(quota) && quota.openedCafeIds.includes(detail.cafe.id)) {
+        detail.recordOpen = false;
+        detail.expiresAt = quota.resetAt;
+      }
+      if (!detail.recordOpen) queryClient.setQueryData(["cafe-detail", scope, slug, locale], detail);
+      setDetail(detail);
     };
-    const onAuthChange = () => {
-      const nextId = getAuthUser()?.id;
-      if (nextId !== userId) refresh();
-      userId = nextId;
-    };
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === AUTH_STORAGE_KEYS.user) onAuthChange();
-      if (event.key === null || event.key === AUTH_STORAGE_KEYS.accessToken) refresh();
-    };
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) refresh();
-    };
-    window.addEventListener("cafe-auth-change", onAuthChange);
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("pageshow", onPageShow);
+
+    void fetchDetail().catch((error: unknown) => {
+      if (signal.aborted) return;
+      switch (error instanceof ApiError ? error.code : undefined) {
+        case "DETAIL_LOGIN_REQUIRED": setStatus("login-required"); break;
+        case "DETAIL_GUEST_QUOTA_EXHAUSTED": setStatus("guest-quota-exhausted"); break;
+        case "DETAIL_QUOTA_EXHAUSTED": setStatus("quota-exhausted"); break;
+        case "DETAIL_READ_GRANT_REQUIRED": setStatus("cookie"); break;
+        default: setStatus("failed");
+      }
+    });
+    return () => controller.abort();
+  }, [attempt, hasDetail, locale, queryClient, readQuota, scope, slug, status]);
+
+  const record = detail?.recordOpen ? detail : undefined;
+  useEffect(() => {
+    if (!record) return;
+    let frame = 0;
+    let active = true;
+    // Give the browser a paint before starting the quota write.
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        void recordOpen(slug, record.cafe.id).then((result) => {
+          if (result.status !== "granted") {
+            queryClient.removeQueries({ queryKey: ["cafe-detail", scope, slug, locale] });
+            if (active) {
+              setDetail(undefined);
+              setStatus(result.status);
+            }
+            return;
+          }
+          const expiresAt = result.quota.status === "unlimited" ? result.quota.expiresAt
+            : result.quota.status === "limited" ? result.quota.resetAt : record.expiresAt;
+          const confirmed = { ...record, recordOpen: false, expiresAt };
+          queryClient.setQueryData(["cafe-detail", scope, slug, locale], confirmed);
+          if (active) setDetail(confirmed);
+        }).catch(() => {});
+      });
+    });
     return () => {
-      controller.abort();
-      window.removeEventListener("cafe-auth-change", onAuthChange);
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("pageshow", onPageShow);
+      cancelAnimationFrame(frame);
+      active = false;
     };
-  }, [slug, locale, attempt, retry, queryClient]);
+  }, [record, locale, queryClient, recordOpen, scope, slug]);
 
-  if (detail) {
-    return <CafeDetailContent cafe={detail} locale={locale} aboveReviews={aboveReviews} />;
-  }
+  // Recheck a confirmed open when its month or Pass ends, even if the page stays open.
+  const expiresAt = detail && !detail.recordOpen ? detail.expiresAt : undefined;
+  useEffect(() => {
+    if (!expiresAt) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      const delay = Date.parse(expiresAt) - Date.now();
+      if (delay <= 0) retry();
+      else timer = setTimeout(check, Math.min(delay, 2_147_483_647));
+    };
+    check();
+    return () => clearTimeout(timer);
+  }, [expiresAt, retry]);
 
-  if (status === "loading") {
-    return <CafeDetailLoading label={t("detailOpening")} />;
-  }
+  const previousQuota = useRef(quota);
+  useEffect(() => {
+    const changed = previousQuota.current !== quota;
+    previousQuota.current = quota;
+    const blocked = status === "login-required" || status === "quota-exhausted" || status === "guest-quota-exhausted";
+    if (changed && blocked && (quota?.status === "unlimited" || quota?.status === "measure" ||
+      (quota?.status === "limited" && quota.remaining > 0))) retry();
+  }, [quota, retry, status]);
 
+  if (detail) return <CafeDetailContent cafe={detail.cafe} locale={locale} aboveReviews={aboveReviews} />;
+  return <Preview slug={slug} preview={preview} aboveReviews={aboveReviews} locale={locale} status={status} retry={retry} onPaid={onPaid} />;
+}
+
+function Preview({ slug, preview, aboveReviews, status, retry, onPaid }: Props & {
+  status: Status;
+  retry?: () => void;
+  onPaid?: () => void;
+}) {
+  const t = useTranslations("cafe");
   return (
     <article className="mx-auto max-w-[960px] space-y-5 px-4 pt-24 pb-24 sm:px-6 lg:px-10">
       {preview}
       <div role="status">
-        {status === "quota" && t("detailQuota")}
+        {status === "loading" && t("detailOpening")}
+        {status === "quota-exhausted" && t("detailQuota")}
         {status === "cookie" && t("detailCookie")}
         {status === "failed" && t("detailFailed")}
       </div>
-      {status === "login" && (
+      {status === "login-required" && (
         <Link href="/login" className={buttonVariants()} onClick={saveAuthReturnUrl}>
           {t("detailSignIn")}
         </Link>
       )}
-      {(status === "quota" || status === "guest-quota") && (
-        <CafePaymentDialog key={status} cafeSlug={slug} requiresLogin={status === "guest-quota"} onPaid={retry} />
+      {(status === "quota-exhausted" || status === "guest-quota-exhausted") && onPaid && (
+        <CafePaymentDialog key={status} cafeSlug={slug} requiresLogin={status === "guest-quota-exhausted"} onPaid={onPaid} />
       )}
       {(status === "cookie" || status === "failed") && (
         <Button type="button" onClick={retry}>{t("detailRetry")}</Button>
       )}
-      {aboveReviews}
+      {status !== "loading" && aboveReviews}
     </article>
   );
 }

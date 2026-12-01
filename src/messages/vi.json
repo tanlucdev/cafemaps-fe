@@ -232,6 +232,8 @@
     "paymentUnavailable": "Thanh toán PayOS chưa được cấu hình cho môi trường này.",
     "paymentError": "Chưa tạo được mã QR. Hãy thử lại.",
     "paymentOpenPayos": "Mở PayOS",
+    "detailQuotaTitle": "Hết lượt mở quán mới",
+    "detailNoticeClose": "Đóng",
     "detailSignIn": "Đăng nhập để mở chi tiết",
     "detailRetry": "Thử lại",
     "detailOpening": "Đang tải chi tiết…",

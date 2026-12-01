@@ -1,5 +1,5 @@
 import type { CafeFilter } from "@/types/cafe";
-import { apiFetch, ApiError } from "@/apis/http";
+import { apiFetch } from "@/apis/http";
 import { getNearbyCafes } from "./queries";
 import { mapApiCafe, type RawCafe } from "./mapper";
 
@@ -52,21 +52,37 @@ export async function searchNearbyCafes(search: string, locale: string, filter: 
 
 export const cafeDetailQuotaKey = ["cafe-detail-quota"] as const;
 
-export function getCafeDetailQuota(signal: AbortSignal) {
-  return apiFetch<
-    | { status: "limited"; remaining: number; limit: number }
-    | { status: "unlimited"; expiresAt: string }
-    | { status: "login-required" | "measure" }
-  >("/cafes/detail-quota", { cache: "no-store", signal });
+export type CafeMonthlyQuota = {
+  resetAt: string;
+  openedCafeIds: string[];
+} & (
+  | { status: "limited"; remaining: number; limit: number }
+  | { status: "login-required" | "measure" }
+);
+
+export type CafeDetailQuota = CafeMonthlyQuota | { status: "unlimited"; expiresAt: string };
+
+export type CafeOpenResult = {
+  status: "granted" | "login-required" | "quota-exhausted" | "guest-quota-exhausted";
+  quota: CafeDetailQuota;
+};
+
+export async function getCafeDetailQuota(signal: AbortSignal): Promise<CafeDetailQuota> {
+  const read = () => apiFetch<CafeDetailQuota>("/cafes/detail-quota", { cache: "no-store", signal });
+  return navigator.locks?.request("cafe-detail-quota", { signal }, read) ?? read();
 }
 
-export async function openCafeDetail(slug: string, locale: string, signal: AbortSignal) {
-  const path = `/cafes/${encodeURIComponent(slug)}/detail-access?locale=${encodeURIComponent(locale)}`;
-  const open = () => apiFetch<RawCafe>(path, { method: "POST", cache: "no-store", signal });
-  const openWithCookie = () => open().catch((error: unknown) => {
-    if (error instanceof ApiError && error.code === "DETAIL_COOKIE_REQUIRED") return open();
-    throw error;
+export async function getCafeDetail(slug: string, locale: string, signal: AbortSignal) {
+  const { cafe, ...access } = await apiFetch<{ cafe: RawCafe; recordOpen: boolean; expiresAt: string }>(
+    `/cafes/${encodeURIComponent(slug)}/detail?locale=${encodeURIComponent(locale)}`,
+    { cache: "no-store", signal },
+  );
+  return { cafe: mapApiCafe(cafe, locale, true), ...access };
+}
+
+export function recordCafeDetailOpen(slug: string) {
+  return apiFetch<CafeOpenResult>(`/cafes/${encodeURIComponent(slug)}/detail-open`, {
+    method: "POST",
+    cache: "no-store",
   });
-  const raw = await (navigator.locks?.request("cafe-detail-access", { signal }, openWithCookie) ?? openWithCookie());
-  return mapApiCafe(raw, locale, true);
 }

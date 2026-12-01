@@ -119,7 +119,7 @@ export const test = base.extend<{ cafes: Cafe[]; buyer: Awaited<ReturnType<typeo
   buyer: async ({ context, cafes }, provide) => {
     const account = await register(context.request);
     await prepareOpens(context.request, cafes.slice(0, 10));
-    expect(await quota(context.request)).toEqual({ status: "limited", remaining: 0, limit: 10 });
+    expect(await quota(context.request)).toMatchObject({ status: "limited", remaining: 0, limit: 10 });
     await provide(account);
   },
 });

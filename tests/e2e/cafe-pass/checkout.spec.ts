@@ -31,6 +31,16 @@ async function mockOrder(response: Response, amount: number) {
 
 test("resumes the same QR and replaces it after expiry", async ({ buyer, cafes, page }) => {
   await page.clock.install();
+  const searchPath = `/vi?search=${encodeURIComponent(cafes[10].name)}`;
+  await page.goto(searchPath);
+  const locked = page.locator(`a[href="${cafePath(cafes[10])}"][aria-haspopup="dialog"]:visible`).first();
+  await expect(page.getByRole("button", { name: "Mua Pass", exact: true })).toHaveCount(0);
+  await locked.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog(page)).toHaveAccessibleName("Hết lượt mở quán mới");
+  await expect(page).toHaveURL(searchPath);
+  await dialog(page).getByRole("button", { name: "Đóng" }).click();
+  await expect(locked).toBeFocused();
   await page.goto(cafePath(cafes[10]));
   await expect(dialog(page)).toHaveAccessibleName("Mở thêm quán cùng Pass");
   await expect(dialog(page).getByText(/10\.000\s*₫\s*\/ 30 ngày/)).toBeVisible();
@@ -161,10 +171,18 @@ for (const width of [undefined, 320, 390]) {
         });
       await expect.poll(fits).toBe(true);
       if (width) expect(await page.evaluate(() => window.innerWidth)).toBe(width);
+      const quotaRequests: string[] = [];
+      page.on("request", (request) => {
+        const path = new URL(request.url()).pathname;
+        if (path.endsWith("/detail-quota") || path.endsWith("/detail-open")) quotaRequests.push(path);
+      });
       await page.reload({ waitUntil: "domcontentloaded" });
       await expectDetail(page);
       await expect(unlimited).toBeVisible();
       await expect(dialog(page)).toBeHidden();
+      await page.goto(cafePath(cafes[11]));
+      await expectDetail(page);
+      expect(quotaRequests).toEqual([]);
     },
   );
 }

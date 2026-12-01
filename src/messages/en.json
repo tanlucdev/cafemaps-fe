@@ -232,6 +232,8 @@
     "paymentUnavailable": "PayOS is not configured for this environment.",
     "paymentError": "Could not create a QR code. Try again.",
     "paymentOpenPayos": "Open PayOS",
+    "detailQuotaTitle": "No new café opens left",
+    "detailNoticeClose": "Close",
     "detailSignIn": "Sign in to open details",
     "detailRetry": "Try again",
     "detailOpening": "Loading details…",
