@@ -4,6 +4,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { CalendarDays, Heart, PenLine, Search, Sparkles, UserRound } from "lucide-react";
 import NavigationFeedback from "@/components/layout/NavigationFeedback";
+import { ContributePendingSignal } from "@/components/providers/ContributeNavigation";
 import { cn } from "@/lib/utils";
 
 export default function MobileBottomNav({ meetupEnabled }: { meetupEnabled: boolean }) {
@@ -36,7 +37,7 @@ export default function MobileBottomNav({ meetupEnabled }: { meetupEnabled: bool
               aria-current={isActive ? "page" : undefined}
               className={cn("mobile-bottom-nav-item", isActive && "is-active")}
             >
-              {href === "/contribute" ? icon : <NavigationFeedback>{icon}</NavigationFeedback>}
+              {href === "/contribute" ? <>{icon}<ContributePendingSignal /></> : <NavigationFeedback>{icon}</NavigationFeedback>}
               <span>{label}</span>
             </Link>
           );

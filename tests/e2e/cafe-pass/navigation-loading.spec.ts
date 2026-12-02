@@ -44,6 +44,39 @@ test("contribution keeps its nav icon and shows the prefetched destination skele
   }
 });
 
+test("cold contribution shows a skeleton before URL commit without prefetch", { tag: "@iphone" }, async ({ page, isMobile }) => {
+  const gate = Promise.withResolvers<void>();
+  await page.route((url) => url.pathname === "/vi/contribute" && url.searchParams.has("_rsc"), async (route) => {
+    if (route.request().headers()["next-router-prefetch"]) return route.abort();
+    await gate.promise;
+    await route.continue().catch(() => {});
+  });
+
+  try {
+    await page.goto("/vi");
+    const nav = page.getByRole("navigation", { name: isMobile ? "Mobile navigation" : "Primary", exact: true });
+    const contribute = nav.getByRole("link", { name: "Đóng góp", exact: true });
+    const skeleton = page.getByRole("status", { name: "Đang tải...", exact: true });
+    await expect(page.locator("header").getByRole("link", { name: "Đăng nhập" })).toBeVisible();
+
+    await contribute.evaluate((link: HTMLAnchorElement) => link.click());
+    await expect(skeleton).toBeVisible();
+    await expect(page).toHaveURL("/vi");
+    await expect(contribute.getByRole("status")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Tìm quán phù hợp hôm nay" })).toBeHidden();
+
+    await nav.getByRole("link", { name: "Đã lưu", exact: true }).click();
+    await expect(page).toHaveURL("/vi/saved");
+    await expect(page.locator("[data-contribute-pending]")).toHaveCount(0);
+    gate.resolve();
+    await page.goBack();
+    await expect(page).toHaveURL("/vi");
+    await expect(page.locator("[data-contribute-pending]")).toHaveCount(0);
+  } finally {
+    gate.resolve();
+  }
+});
+
 test("profile opens from the account menu or mobile tab without losing pending feedback", { tag: "@iphone" }, async ({ page, isMobile }) => {
   await register(page.request);
   let release!: () => void;

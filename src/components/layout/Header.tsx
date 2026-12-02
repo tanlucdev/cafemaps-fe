@@ -6,6 +6,7 @@ import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvid
 import { BadgeCheck, Bookmark, CalendarDays, PenLine, Compass, LogIn, LockKeyhole, Sparkles, Ticket, User } from "lucide-react";
 import LocaleSwitcher from "@/components/ui/LocaleSwitcher";
 import NavigationFeedback from "@/components/layout/NavigationFeedback";
+import { ContributePendingSignal } from "@/components/providers/ContributeNavigation";
 import UserMenu from "@/components/layout/UserMenu";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
@@ -104,7 +105,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
                         : "text-[var(--header-nav-text)] hover:bg-[var(--header-nav-hover-bg)] hover:text-[var(--header-nav-hover-text)]",
                   )}
                 >
-                  {link.href === "/contribute" ? icon : <NavigationFeedback size={14}>{icon}</NavigationFeedback>}
+                  {link.href === "/contribute" ? <>{icon}<ContributePendingSignal /></> : <NavigationFeedback size={14}>{icon}</NavigationFeedback>}
                   {link.label}
                 </Link>
               );
