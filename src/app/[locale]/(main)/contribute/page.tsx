@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ArrowRight, Store, UsersRound } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import NavigationIcon from "@/components/layout/NavigationIcon";
 import { createLocalizedMetadata } from "@/lib/metadata";
 
 interface PageProps {
@@ -80,7 +81,13 @@ export default async function ContributePage({ params }: PageProps) {
                 </span>
                 <span className="inline-flex items-center gap-2 text-sm font-black text-[var(--accent)]">
                   {flow.cta}
-                  <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                  {flow.href === "/contribute/owner" ? (
+                    <NavigationIcon size={16}>
+                      <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                    </NavigationIcon>
+                  ) : (
+                    <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                  )}
                 </span>
               </Link>
             );

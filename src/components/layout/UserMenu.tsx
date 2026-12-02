@@ -2,15 +2,17 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { User, LogOut } from "lucide-react";
 import { logout, type AuthUser } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+import NavigationIcon from "@/components/layout/NavigationIcon";
 
 export default function UserMenu({ user }: { user: AuthUser | null }) {
   const t = useTranslations();
   const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -58,16 +60,17 @@ export default function UserMenu({ user }: { user: AuthUser | null }) {
 
       {open && (
         <div className="absolute top-10 right-0 z-50 w-44 overflow-hidden rounded-xl border border-[var(--border)] bg-(--background) py-1 shadow-lg">
-          <button
-            onClick={() => {
-              setOpen(false);
-              router.push("/profile");
+          <Link
+            href="/profile"
+            onNavigate={() => {
+              if (pathname === "/profile") setOpen(false);
             }}
+            aria-label={t("bottomNav.profile")}
             className="text-foreground mx-1.5 flex w-[calc(100%-0.75rem)] cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-(--background-secondary)"
           >
-            <User size={14} />
+            <NavigationIcon size={14}><User size={14} aria-hidden /></NavigationIcon>
             {t("bottomNav.profile")}
-          </button>
+          </Link>
           <div className="my-1 border-t border-[var(--border)]" />
           <button
             onClick={handleLogout}

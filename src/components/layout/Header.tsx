@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
 import { BadgeCheck, Bookmark, CalendarDays, PenLine, Compass, LogIn, LockKeyhole, Sparkles, Ticket, User } from "lucide-react";
 import LocaleSwitcher from "@/components/ui/LocaleSwitcher";
+import NavigationIcon from "@/components/layout/NavigationIcon";
 import UserMenu from "@/components/layout/UserMenu";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
@@ -89,15 +90,19 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
 
           <nav className="ml-2 hidden flex-1 items-center gap-1 md:flex" aria-label="Primary">
             {navLinks.map((link) => {
-              const isActive = activePathname === link.href ||
+              const tracksPending = link.href === "/contribute";
+              const isActive = (tracksPending ? pathname : activePathname) === link.href ||
                 (link.href === "/coffee-meetups" && activePathname.startsWith("/coffee-meetups/"));
               const Icon = link.icon;
+              const icon = <Icon size={14} strokeWidth={isActive || link.primary ? 2.2 : 1.7} aria-hidden />;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   prefetch={disablePrefetch && !link.primary ? false : undefined}
-                  onClick={() => setPendingPathname(link.href)}
+                  onNavigate={tracksPending ? () => setPendingPathname(null) : undefined}
+                  onClick={tracksPending ? undefined : () => setPendingPathname(link.href)}
+                  aria-label={tracksPending ? link.label : undefined}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "relative inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
@@ -108,7 +113,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
                         : "text-[var(--header-nav-text)] hover:bg-[var(--header-nav-hover-bg)] hover:text-[var(--header-nav-hover-text)]",
                   )}
                 >
-                  <Icon size={14} strokeWidth={isActive || link.primary ? 2.2 : 1.7} />
+                  {tracksPending ? <NavigationIcon size={14}>{icon}</NavigationIcon> : icon}
                   {link.label}
                 </Link>
               );
@@ -155,7 +160,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
 
             <div className="ml-0.5 flex items-center">
               {user ? (
-                <UserMenu user={user} />
+                <UserMenu key={pathname} user={user} />
               ) : isLoggedIn || isAuthPending ? (
                 <Link
                   href="/profile"
@@ -163,7 +168,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
                   className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--accent-light)] text-[var(--accent)] transition-all duration-150 hover:bg-[var(--header-locale-hover-bg)] focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
                   aria-label={t("profile")}
                 >
-                  <User size={15} aria-hidden />
+                  <NavigationIcon size={15}><User size={15} aria-hidden /></NavigationIcon>
                 </Link>
               ) : (
                 <Link
@@ -175,7 +180,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
                   )}
                   aria-label={t("login")}
                 >
-                  <LogIn size={14} className="md:hidden" />
+                  <NavigationIcon size={14}><LogIn size={14} aria-hidden /></NavigationIcon>
                   <span className="hidden sm:inline">{t("login")}</span>
                 </Link>
               )}
