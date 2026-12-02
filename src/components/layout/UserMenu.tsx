@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { User, LogOut } from "lucide-react";
 import { logout, type AuthUser } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
-import NavigationIcon from "@/components/layout/NavigationIcon";
+import NavigationFeedback from "@/components/layout/NavigationFeedback";
 
 export default function UserMenu({ user }: { user: AuthUser | null }) {
   const t = useTranslations();
@@ -62,13 +62,14 @@ export default function UserMenu({ user }: { user: AuthUser | null }) {
         <div className="absolute top-10 right-0 z-50 w-44 overflow-hidden rounded-xl border border-[var(--border)] bg-(--background) py-1 shadow-lg">
           <Link
             href="/profile"
+            feedback={false}
             onNavigate={() => {
               if (pathname === "/profile") setOpen(false);
             }}
             aria-label={t("bottomNav.profile")}
             className="text-foreground mx-1.5 flex w-[calc(100%-0.75rem)] cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-(--background-secondary)"
           >
-            <NavigationIcon size={14}><User size={14} aria-hidden /></NavigationIcon>
+            <NavigationFeedback size={14}><User size={14} aria-hidden /></NavigationFeedback>
             {t("bottomNav.profile")}
           </Link>
           <div className="my-1 border-t border-[var(--border)]" />

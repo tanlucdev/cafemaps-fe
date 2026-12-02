@@ -10,10 +10,6 @@ export type CafeFeature = {
 };
 export type CafeCollection = { type: "FeatureCollection"; features: CafeFeature[] };
 
-export function cafeHref(locale: string, cafe: Cafe) {
-  return `/${locale}/cafe/${cafe.slug}`;
-}
-
 export function cafePoint(cafe: Cafe, visited: boolean): CafeFeature | null {
   if (typeof cafe.lng !== "number" || typeof cafe.lat !== "number") return null;
   return {

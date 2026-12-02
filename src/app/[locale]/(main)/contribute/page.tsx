@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ArrowRight, Store, UsersRound } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import NavigationIcon from "@/components/layout/NavigationIcon";
+import NavigationFeedback from "@/components/layout/NavigationFeedback";
 import { createLocalizedMetadata } from "@/lib/metadata";
 
 interface PageProps {
@@ -66,6 +66,7 @@ export default async function ContributePage({ params }: PageProps) {
               <Link
                 key={flow.href}
                 href={flow.href}
+                feedback={false}
                 className="group flex min-h-[220px] flex-col justify-between rounded-[24px] border border-[var(--border)] bg-[var(--contribute-surface)] p-5 shadow-[var(--contribute-panel-shadow)] transition hover:-translate-y-0.5 hover:border-[var(--accent)]/35 hover:shadow-[0_22px_70px_rgba(44,26,14,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/35 sm:p-6"
               >
                 <span className="flex size-12 items-center justify-center rounded-2xl bg-[var(--accent-light)] text-[var(--accent)]">
@@ -81,13 +82,9 @@ export default async function ContributePage({ params }: PageProps) {
                 </span>
                 <span className="inline-flex items-center gap-2 text-sm font-black text-[var(--accent)]">
                   {flow.cta}
-                  {flow.href === "/contribute/owner" ? (
-                    <NavigationIcon size={16}>
-                      <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
-                    </NavigationIcon>
-                  ) : (
+                  <NavigationFeedback size={16}>
                     <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
-                  )}
+                  </NavigationFeedback>
                 </span>
               </Link>
             );

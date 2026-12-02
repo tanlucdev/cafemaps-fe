@@ -90,3 +90,67 @@ test("the contribution owner link keeps pending until the guest login redirect",
     release();
   }
 });
+
+test("mobile saved tab distinguishes pending from the current route", { tag: "@iphone" }, async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => url.pathname === "/en/saved" && url.searchParams.has("_rsc"), async (route) => {
+    await gate;
+    await route.continue();
+  });
+
+  try {
+    await page.goto("/en");
+    await expect(page.locator("header").getByRole("link", { name: "Login", exact: true })).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+    const saved = nav.getByRole("link", { name: "Saved", exact: true });
+    if (isMobile) await saved.tap();
+    else await saved.press("Enter");
+    await expect(saved.getByRole("status")).toHaveText("Loading...");
+    await expect(saved).not.toHaveAttribute("aria-current", "page");
+    release();
+    await expect(page).toHaveURL("/en/saved");
+    await expect(saved).toHaveAttribute("aria-current", "page");
+    await expect(saved.getByRole("status")).toHaveText("");
+    await saved.evaluate((link: HTMLAnchorElement) => {
+      const observer = new MutationObserver(() => {
+        if (link.querySelector("[data-route-pending]")) link.dataset.unexpectedPending = "true";
+      });
+      observer.observe(link, { subtree: true, attributes: true, childList: true });
+    });
+    await saved.press("Enter");
+    await page.waitForTimeout(150);
+    await expect(saved).not.toHaveAttribute("data-unexpected-pending");
+    await page.goBack();
+    await expect(saved).not.toHaveAttribute("aria-current", "page");
+    await expect(saved.getByRole("status")).toHaveText("");
+  } finally {
+    release();
+  }
+});
+
+test("the language menu shows feedback then switches locale", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => url.pathname === "/en" && url.searchParams.has("_rsc"), async (route) => {
+    await gate;
+    await route.continue();
+  });
+
+  try {
+    await page.goto("/vi");
+    const switcher = page.getByRole("button", { name: "Switch language" });
+    await switcher.click();
+    const english = page.getByRole("link", { name: "English", exact: true });
+    await english.press("Enter");
+    await expect(english.getByRole("status")).toHaveText("Đang tải...");
+    await expect(page).toHaveURL("/vi");
+    release();
+    await expect(page).toHaveURL("/en");
+    await expect(switcher).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("header").getByRole("link", { name: "Login", exact: true })).toBeVisible();
+  } finally {
+    release();
+  }
+});
