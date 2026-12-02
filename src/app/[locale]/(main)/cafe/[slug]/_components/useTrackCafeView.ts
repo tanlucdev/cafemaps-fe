@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { trackCafeViewOnce } from "@/apis/cafes/views";
+import { recentlyViewedQueryKey } from "@/apis/recently-viewed";
 
 function patchCafeViewCount(data: unknown, cafeId: string, viewCount: number): unknown {
   if (!data || typeof data !== "object") return data;
@@ -30,6 +31,7 @@ export function useTrackCafeView(cafeId: string, initialViewCount?: number | nul
     void trackCafeViewOnce(cafeId)
       .then((result) => {
         if (!result) return;
+        void queryClient.invalidateQueries({ queryKey: recentlyViewedQueryKey });
         if (!Number.isFinite(result.viewCount)) return;
         queryClient.setQueriesData(
           { predicate: (query) => query.queryKey[0] === "cafes" },

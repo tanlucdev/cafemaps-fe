@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { getCafeDistricts, getCafesWithMeta } from "@/apis/cafes";
 import { getRecentlyViewed, type RecentlyViewedCafe } from "@/apis/recently-viewed";
 import { createLocalizedMetadata } from "@/lib/metadata";
@@ -11,7 +12,7 @@ import { routing } from "@/i18n/routing";
 import FeaturedSection from "../../_sections/FeaturedSection";
 import { PAGE_SIZE } from "../../_sections/featured-section-helpers";
 import { AUTH_COOKIE_KEYS } from "@/constants/auth-keys";
-import ChainsSection from "@/components/chains/ChainsSection";
+import ChainsSection, { ChainsSectionLoading } from "@/components/chains/ChainsSection";
 // import HomeSeoContent from "../_sections/HomeSeoContent";
 
 export const revalidate = 300;
@@ -108,27 +109,22 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: stringifyJsonLd(jsonLd) }}
       />
-      {initialData ? (
-        <FeaturedSection
-          cafes={initialData.cafes}
-          districts={initialData.districts}
-          locale={locale}
-          serverMeta={initialData.meta}
-          serverFilter={initialFilter}
-          serverIsMember={Boolean(accessToken && !initialData.meta.discovery)}
-          deferData={false}
-          recentlyViewed={recentlyViewed}
-        />
-      ) : (
-        <FeaturedSection
-          cafes={[]}
-          locale={locale}
-          serverFilter={initialFilter}
-          deferData
-          recentlyViewed={recentlyViewed}
-        />
-      )}
-      {!urlSearchParams.toString() && <ChainsSection locale={locale} />}
+      <FeaturedSection
+        cafes={initialData?.cafes ?? []}
+        districts={initialData?.districts}
+        locale={locale}
+        serverMeta={initialData?.meta}
+        serverFilter={initialFilter}
+        serverIsMember={
+          initialData ? Boolean(accessToken && !initialData.meta.discovery) : undefined
+        }
+        deferData={!initialData}
+        recentlyViewed={recentlyViewed}
+      >
+        <Suspense fallback={<ChainsSectionLoading locale={locale} />}>
+          <ChainsSection locale={locale} />
+        </Suspense>
+      </FeaturedSection>
       {/* <HomeSeoContent locale={locale} /> */}
     </>
   );

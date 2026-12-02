@@ -64,7 +64,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
         getQuizStats(token),
         getMySubmissions(token),
         getMyReviews(token),
-        getRecentlyViewed(token, locale),
+        getRecentlyViewed(token, locale).catch(() => []),
       ])
     : [
         [],
