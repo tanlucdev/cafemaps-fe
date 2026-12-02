@@ -1,5 +1,16 @@
 {
   "nav": {
+    "mobileNavigation": "Mobile navigation",
+    "more": "More",
+    "moreClose": "Close More",
+    "moreMeetups": "Coffee meetups",
+    "moreMeetupsShort": "Meetups",
+    "moreMeetupsHint": "Find or plan a coffee meetup",
+    "moreMapHint": "See the cafés you’ve visited",
+    "moreMapGuestHint": "Sign in to see the cafés you’ve visited",
+    "moreContribute": "Submit a café",
+    "moreContributeHint": "Suggest a café or update its details",
+    "moreProfileHint": "View your activity and profile",
     "pricing": "Pricing",
     "detailQuotaPricing": "{quota}. View pricing",
     "detailQuotaRemaining": "{remaining}/{limit} opens for new cafés left this month",

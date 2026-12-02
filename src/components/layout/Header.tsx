@@ -3,10 +3,10 @@
 import { Link, usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
-import { BadgeCheck, Bookmark, CalendarDays, PenLine, Compass, LogIn, LockKeyhole, Sparkles, Ticket, User } from "lucide-react";
+import { BadgeCheck, Bookmark, Compass, LogIn, LockKeyhole, Sparkles, Ticket, User } from "lucide-react";
 import LocaleSwitcher from "@/components/ui/LocaleSwitcher";
 import NavigationFeedback from "@/components/layout/NavigationFeedback";
-import { ContributePendingSignal } from "@/components/providers/ContributeNavigation";
+import MoreNavigation from "@/components/layout/MoreNavigation";
 import UserMenu from "@/components/layout/UserMenu";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
@@ -25,10 +25,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
   const navLinks = [
     { href: "/", label: t("explore"), icon: Compass, primary: true },
     { href: "/quiz", label: t("quiz"), icon: Sparkles },
-    ...(meetupEnabled ? [{ href: "/coffee-meetups", label: t("meetups"), icon: CalendarDays }] : []),
-    // { href: "/blog", label: t("blog"), icon: BookOpen },
     { href: "/saved", label: t("saved"), icon: Bookmark },
-    { href: "/contribute", label: t("contribute"), icon: PenLine },
   ];
   const disablePrefetch = pathname === "/quiz";
   return (
@@ -84,20 +81,19 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
 
           <nav className="ml-2 hidden flex-1 items-center gap-1 md:flex" aria-label="Primary">
             {navLinks.map((link) => {
-              const isActive = pathname === link.href ||
-                (link.href === "/coffee-meetups" && pathname.startsWith("/coffee-meetups/"));
+              const isActive = pathname === link.href;
               const Icon = link.icon;
-              const icon = <Icon size={14} strokeWidth={isActive || link.primary ? 2.2 : 1.7} aria-hidden />;
+              const icon = <Icon size={14} strokeWidth={isActive || link.primary ? 2.2 : 1.7} aria-hidden className="hidden lg:block" />;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  prefetch={disablePrefetch && !link.primary && link.href !== "/contribute" ? false : undefined}
+                  prefetch={disablePrefetch && !link.primary ? false : undefined}
                   feedback={false}
                   aria-label={link.label}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "relative inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                    "relative inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-bold whitespace-nowrap transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent lg:px-3.5",
                     isActive
                       ? "bg-[var(--header-nav-active-bg)] text-[var(--header-nav-active-text)] shadow-[var(--header-nav-active-shadow)]"
                       : link.primary
@@ -105,11 +101,12 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
                         : "text-[var(--header-nav-text)] hover:bg-[var(--header-nav-hover-bg)] hover:text-[var(--header-nav-hover-text)]",
                   )}
                 >
-                  {link.href === "/contribute" ? <>{icon}<ContributePendingSignal /></> : <NavigationFeedback size={14}>{icon}</NavigationFeedback>}
+                  <NavigationFeedback size={14}>{icon}</NavigationFeedback>
                   {link.label}
                 </Link>
               );
             })}
+            <MoreNavigation key={pathname} meetupEnabled={meetupEnabled} />
           </nav>
 
           <div

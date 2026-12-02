@@ -1,5 +1,16 @@
 {
   "nav": {
+    "mobileNavigation": "Điều hướng di động",
+    "more": "Thêm",
+    "moreClose": "Đóng mục Thêm",
+    "moreMeetups": "Hẹn cà phê",
+    "moreMeetupsShort": "Hẹn",
+    "moreMeetupsHint": "Tìm hoặc tạo một buổi hẹn",
+    "moreMapHint": "Nhìn lại những quán bạn đã ghé",
+    "moreMapGuestHint": "Đăng nhập để xem quán bạn đã ghé",
+    "moreContribute": "Đóng góp quán",
+    "moreContributeHint": "Gợi ý quán mới hoặc bổ sung thông tin quán",
+    "moreProfileHint": "Xem hoạt động và thông tin của bạn",
     "pricing": "Bảng giá",
     "detailQuotaPricing": "{quota}. Xem bảng giá",
     "detailQuotaRemaining": "Còn {remaining}/{limit} lượt mở quán mới tháng này",
