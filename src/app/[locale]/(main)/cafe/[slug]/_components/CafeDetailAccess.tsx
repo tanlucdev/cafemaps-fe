@@ -24,25 +24,27 @@ type Status = "loading" | "login-required" | "guest-quota-exhausted" | "quota-ex
 
 export default function CafeDetailAccess(props: Props) {
   const { isAuthPending, quota, scope } = useCafeDetailQuota();
+  const router = useRouter();
+  const hasPass = quota?.status === "unlimited";
+  useEffect(() => {
+    if (props.checkout && hasPass) router.replace(`/cafe/${encodeURIComponent(props.slug)}`);
+  }, [hasPass, props.checkout, props.slug, router]);
+
   if (isAuthPending) return <CafeDetailLoading />;
-  if (props.checkout && quota?.status !== "unlimited") return <PassCheckout key={scope} {...props} />;
+  if (props.checkout && !hasPass) return <PassCheckout key={scope} {...props} />;
   return <SessionDetail key={scope} {...props} />;
 }
 
 function PassCheckout({ slug, preview }: Props) {
   const t = useTranslations("cafe");
-  const { user, refreshPass } = useCafeDetailQuota();
-  const router = useRouter();
+  const { user } = useCafeDetailQuota();
   const cafePath = `/cafe/${encodeURIComponent(slug)}`;
-  const onPaid = useCallback(() => {
-    void refreshPass().catch(() => {}).then(() => router.replace(cafePath));
-  }, [cafePath, refreshPass, router]);
 
   return (
     <article className="mx-auto max-w-[960px] space-y-5 px-4 pt-24 pb-24 sm:px-6 lg:px-10">
       {preview}
       <div className="flex flex-wrap items-center gap-2">
-        <CafePaymentDialog cafeSlug={slug} requiresLogin={!user} onPaid={onPaid} explicitCheckout />
+        <CafePaymentDialog cafeSlug={slug} requiresLogin={!user} explicitCheckout />
         <Link href={cafePath} className={buttonVariants({ variant: "outline" })}>
           {t("viewDetail")}
         </Link>
@@ -58,7 +60,7 @@ function isFresh(quota: CafeDetailQuota | undefined) {
 
 function SessionDetail({ slug, preview, locale, aboveReviews }: Props) {
   const queryClient = useQueryClient();
-  const { scope, quota, readQuota, recordOpen, refreshPass } = useCafeDetailQuota();
+  const { scope, quota, readQuota, recordOpen } = useCafeDetailQuota();
   const detailKey = ["cafe-detail", scope, slug, locale];
   const [detail, setDetail] = useState<Detail | undefined>(() => {
     const cached = queryClient.getQueryData<Detail>(detailKey);
@@ -72,9 +74,6 @@ function SessionDetail({ slug, preview, locale, aboveReviews }: Props) {
     setStatus("loading");
     setAttempt((value) => value + 1);
   }, []);
-  const onPaid = useCallback(() => {
-    void refreshPass().then(retry).catch(() => setStatus("failed"));
-  }, [refreshPass, retry]);
 
   const hasDetail = Boolean(detail);
   useEffect(() => {
@@ -171,13 +170,12 @@ function SessionDetail({ slug, preview, locale, aboveReviews }: Props) {
 
   if (detail) return <CafeDetailContent cafe={detail.cafe} locale={locale} aboveReviews={aboveReviews} />;
   if (status === "loading") return <CafeDetailLoading />;
-  return <Preview slug={slug} preview={preview} aboveReviews={aboveReviews} locale={locale} status={status} retry={retry} onPaid={onPaid} />;
+  return <Preview slug={slug} preview={preview} aboveReviews={aboveReviews} locale={locale} status={status} retry={retry} />;
 }
 
-function Preview({ slug, preview, aboveReviews, status, retry, onPaid }: Props & {
+function Preview({ slug, preview, aboveReviews, status, retry }: Props & {
   status: Exclude<Status, "loading">;
   retry?: () => void;
-  onPaid?: () => void;
 }) {
   const t = useTranslations("cafe");
   return (
@@ -193,8 +191,8 @@ function Preview({ slug, preview, aboveReviews, status, retry, onPaid }: Props &
           {t("detailSignIn")}
         </Link>
       )}
-      {(status === "quota-exhausted" || status === "guest-quota-exhausted") && onPaid && (
-        <CafePaymentDialog key={status} cafeSlug={slug} requiresLogin={status === "guest-quota-exhausted"} onPaid={onPaid} />
+      {(status === "quota-exhausted" || status === "guest-quota-exhausted") && (
+        <CafePaymentDialog key={status} cafeSlug={slug} requiresLogin={status === "guest-quota-exhausted"} />
       )}
       {(status === "cookie" || status === "failed") && (
         <Button type="button" onClick={retry}>{t("detailRetry")}</Button>

@@ -7,8 +7,9 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { ArrowUpRight, Heart, LoaderCircle, ScanLine } from "lucide-react";
 import { ApiError } from "@/apis/http";
-import { cafePassPricingQueryKey, completeMockCafeCheckout, getCafeCheckoutStatus, getCafePassPricing, startCafeCheckout } from "@/apis/payments";
-import { checkoutSecondsRemaining, paymentStatusInterval } from "@/apis/payments/checkout-timing";
+import { cafePassPricingQueryKey, completeMockCafeCheckout, getCafePassPricing, startCafeCheckout } from "@/apis/payments";
+import { checkoutSecondsRemaining } from "@/apis/payments/checkout-timing";
+import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
 import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys";
@@ -19,14 +20,12 @@ import CafePlusDialogFrame, { plusPrimaryAction } from "./CafePlusDialogFrame";
 export default function CafePaymentDialog({
   cafeSlug,
   requiresLogin,
-  onPaid,
   explicitCheckout = false,
   embedded = false,
   onComparePlans,
 }: {
   cafeSlug: string;
   requiresLogin: boolean;
-  onPaid: () => void;
   explicitCheckout?: boolean;
   embedded?: boolean;
   onComparePlans?: () => void;
@@ -34,11 +33,12 @@ export default function CafePaymentDialog({
   const t = useTranslations("cafe");
   const format = useFormatter();
   const locale = useLocale();
+  const { payment, quota, quotaRefreshFailed, paymentConfirmationOpen, trackCheckout, refreshPass } = useCafeDetailQuota();
   const [open, setOpen] = useState(true);
   const [now, setNow] = useState(0);
   const checkout = useMutation({
     mutationFn: () => startCafeCheckout(locale),
-    onSuccess: () => setNow(Date.now()),
+    onSuccess: (result) => { setNow(Date.now()); trackCheckout(result); },
   });
   const hasAutoStarted = useRef(false);
   const paymentTitle = useRef<HTMLHeadingElement>(null);
@@ -58,54 +58,34 @@ export default function CafePaymentDialog({
   }, [requiresLogin, embedded, explicitCheckout, cafeSlug, start]);
 
   const order = checkout.data?.status === "pending" ? checkout.data : null;
+  const status = order?.orderCode === payment.orderCode ? payment.status : undefined;
+  const completeMock = useMutation({ mutationFn: completeMockCafeCheckout });
+  const paid = (order && payment.paid) || checkout.data?.status === "paid" || completeMock.data?.status === "paid";
+  const hasPlus = Boolean(order && quota?.status === "unlimited");
+  const checkoutFinished = paid || hasPlus;
   const expiresAt = order ? Date.parse(order.expiresAt) : 0;
   const secondsLeft = checkoutSecondsRemaining(expiresAt, now);
   const { data: pricing } = useQuery({
     queryKey: [...cafePassPricingQueryKey, locale],
     queryFn: ({ signal }) => getCafePassPricing(locale, signal),
-    enabled: open && !order && !embedded && !checkout.isPending,
+    enabled: open && !order && !checkoutFinished && !embedded && !checkout.isPending,
     staleTime: 0,
     retry: false,
   });
-  const payment = useQuery({
-    queryKey: ["cafe-payment", order?.orderCode],
-    queryFn: ({ signal }) => getCafeCheckoutStatus(order!.orderCode, signal),
-    enabled: open && Boolean(order),
-    retry: false,
-    refetchOnWindowFocus: ({ state }) => state.data?.status === "paid" ? false : "always",
-    refetchInterval: ({ state }) => {
-      if (!open || !order || state.data?.status === "paid") return false;
-      return paymentStatusInterval(
-        order.orderCode,
-        checkout.submittedAt,
-        expiresAt,
-        Date.now(),
-      );
-    },
-  });
-
-  const completeMock = useMutation({
-    mutationFn: completeMockCafeCheckout,
-    onSuccess: () => { void payment.refetch(); },
-  });
-
   function handleOpenChange(nextOpen: boolean) {
     if (nextOpen) setNow(Date.now());
     setOpen(nextOpen);
   }
-
-  useEffect(() => {
-    if (payment.data?.status === "paid" || checkout.data?.status === "paid") onPaid();
-  }, [checkout.data?.status, onPaid, payment.data?.status]);
 
   const unavailable = checkout.error instanceof ApiError && checkout.error.status === 503;
   const offerReserved = checkout.error instanceof ApiError && checkout.error.code === "CAFE_LAUNCH_OFFER_RESERVED";
   const preparing = checkout.error instanceof ApiError && checkout.error.code === "CAFE_CHECKOUT_PREPARING";
   const localeMismatch = checkout.error instanceof ApiError && checkout.error.code === "CAFE_CHECKOUT_LOCALE_MISMATCH";
   const rateLimited = checkout.error instanceof ApiError && checkout.error.status === 429;
-  const expired = Boolean(order && secondsLeft === 0) ||
-    payment.data?.status === "expired" || completeMock.data?.status === "expired";
-  const showQr = order && secondsLeft > 0 && !expired;
+  const expired = !checkoutFinished && (Boolean(order && secondsLeft === 0) ||
+    status === "expired" || completeMock.data?.status === "expired");
+  const showQr = order && secondsLeft > 0 && !checkoutFinished && !expired;
+  const statusError = showQr && order.orderCode === payment.orderCode && payment.isError;
   const price = order?.amount ??
     (pricing && (pricing.launchRemaining > 0 ? pricing.launchPrice : pricing.standardPrice));
   const bankAmount = price === undefined ? "" : format.number(price, {
@@ -126,7 +106,7 @@ export default function CafePaymentDialog({
   };
 
   useEffect(() => {
-    if (!open || !showQr || payment.data?.status === "paid") return;
+    if (!open || !showQr) return;
 
     const tick = () => setNow(Date.now());
     const interval = window.setInterval(tick, 1000);
@@ -137,21 +117,21 @@ export default function CafePaymentDialog({
       window.clearTimeout(deadline);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [expiresAt, open, payment.data?.status, showQr]);
+  }, [expiresAt, open, showQr]);
 
   const creating = checkout.isPending || (embedded && !checkout.isError && !checkout.data);
   const body = (
     <div className="space-y-4">
       <header>
         <Dialog.Title ref={paymentTitle} tabIndex={embedded ? -1 : undefined} className="text-xl leading-tight font-black tracking-tight outline-none sm:text-2xl">
-          {t(showQr ? "paymentScanTitle" : creating ? "paymentCreating" : "paymentTitle")}
+          {t(paid ? "paymentConfirmed" : hasPlus ? "plusPlanName" : showQr ? "paymentScanTitle" : creating ? "paymentCreating" : "paymentTitle")}
         </Dialog.Title>
         <Dialog.Description className="mt-1.5 text-sm leading-relaxed text-[var(--foreground-muted)]">
-          {t(showQr ? order.mock ? "paymentMockNotice" : "paymentScan" : explicitCheckout || embedded ? "paymentCheckoutOffer" : "paymentOffer")}
+          {t(hasPlus ? "paymentBenefit" : paid ? quotaRefreshFailed ? "paymentSyncError" : "paymentSyncing" : showQr ? order.mock ? "paymentMockNotice" : "paymentScan" : explicitCheckout || embedded ? "paymentCheckoutOffer" : "paymentOffer")}
         </Dialog.Description>
         {amount && <p className="mt-2 text-sm font-bold tabular-nums">{t("paymentPricePeriod", { amount })}</p>}
         {showUsd && <p className="mt-1 text-sm text-[var(--foreground-muted)]">{t("paymentBankAmount", { amount: bankAmount })}</p>}
-        {!showQr && !creating && <p className="mt-1 text-sm text-[var(--foreground-muted)]">{t("paymentBenefit")}</p>}
+        {!checkoutFinished && !showQr && !creating && <p className="mt-1 text-sm text-[var(--foreground-muted)]">{t("paymentBenefit")}</p>}
       </header>
 
       {creating && (
@@ -160,7 +140,7 @@ export default function CafePaymentDialog({
         </div>
       )}
 
-      {!showQr && !creating && !embedded && (
+      {!checkoutFinished && !showQr && !creating && !embedded && (
         <p className="flex items-start gap-2 text-sm leading-relaxed text-[var(--foreground-muted)]">
           <Heart size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden />
           {t("paymentSupport")}
@@ -188,7 +168,7 @@ export default function CafePaymentDialog({
         </div>
       )}
       <div role="status" className={showQr ? "flex items-center justify-center gap-2 text-center text-xs font-semibold text-[var(--foreground-muted)]" : "text-sm text-[var(--foreground-muted)] empty:hidden"}>
-        {showQr && <><span className="size-1.5 shrink-0 rounded-full bg-[var(--sage)]" aria-hidden />{t("paymentPending")}</>}
+        {showQr && <><span className="size-1.5 shrink-0 rounded-full bg-[var(--sage)]" aria-hidden />{t(statusError ? "paymentStatusRetrying" : "paymentPending")}</>}
         {expired && t("paymentExpired")}
         {completeMock.isError && t("paymentMockError")}
         {checkout.isError && t(
@@ -200,7 +180,9 @@ export default function CafePaymentDialog({
         <Dialog.Close render={<Button type="button" variant="outline" className="min-h-11 rounded-xl border-[var(--border)] bg-transparent px-4 font-bold text-[var(--foreground)] transition-colors hover:bg-[var(--accent-light)]" />}>
           {t("paymentLater")}
         </Dialog.Close>
-        {requiresLogin ? (
+        {checkoutFinished ? !hasPlus && quotaRefreshFailed && <Button type="button" variant="ghost" className={plusPrimaryAction} onClick={() => void refreshPass().catch(() => {})}>
+          {t("detailRetry")}
+        </Button> : requiresLogin ? (
           <Link
             href={{ pathname: "/login", query: { returnUrl } }}
             className={cn(buttonVariants({ variant: "ghost" }), plusPrimaryAction)}
@@ -229,7 +211,7 @@ export default function CafePaymentDialog({
           </Button>
         )}
       </div>
-      {!showQr && !creating && (
+      {!checkoutFinished && !showQr && !creating && (
         <Link href={pricingHref} prefetch={false} onNavigate={onComparePlans} className="block w-fit rounded-sm text-sm font-semibold text-[var(--foreground)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]">
           {t("paymentComparePlans")}
         </Link>
@@ -240,7 +222,7 @@ export default function CafePaymentDialog({
   if (embedded) return body;
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
+    <Dialog.Root open={open && !paymentConfirmationOpen} onOpenChange={handleOpenChange}>
       <Dialog.Trigger render={<Button type="button" />}>{label}</Dialog.Trigger>
       <CafePlusDialogFrame compact>{body}</CafePlusDialogFrame>
     </Dialog.Root>

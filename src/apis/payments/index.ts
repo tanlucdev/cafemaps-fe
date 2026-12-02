@@ -1,6 +1,6 @@
 import { apiFetch } from "@/apis/http";
 
-type PendingCheckout = {
+export type PendingCheckout = {
   status: "pending";
   orderCode: number;
   amount: number;
@@ -10,6 +10,8 @@ type PendingCheckout = {
   mock: boolean;
   qrImage: string;
 };
+
+export type CafeCheckout = PendingCheckout | { status: "paid" };
 
 export const cafePassPricingQueryKey = ["cafe-pass-pricing"] as const;
 
@@ -24,7 +26,7 @@ export function getCafePassPricing(locale: string, signal?: AbortSignal) {
 }
 
 export function startCafeCheckout(locale: string) {
-  return apiFetch<PendingCheckout | { status: "paid" }>(`/payments/cafe-detail?locale=${encodeURIComponent(locale)}`, {
+  return apiFetch<CafeCheckout>(`/payments/cafe-detail?locale=${encodeURIComponent(locale)}`, {
     method: "POST",
     cache: "no-store",
   });

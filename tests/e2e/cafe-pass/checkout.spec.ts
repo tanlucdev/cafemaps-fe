@@ -1,6 +1,5 @@
 import type { Page, Response } from "@playwright/test";
-import { cafePath, expect, expectDetail, expireMockOrder, paymentPath, quota, register, test } from "./fixtures";
-
+import { cafePath, dismissPaymentSuccess, expect, expectDetail, paymentPath, quota, quotaLabel, register, setMockOrderExpiry, test } from "./fixtures";
 const qrName = "Mã QR mô phỏng";
 const later = "Để sau";
 const checkoutVi = /Thanh toán 10\.000\s*₫/;
@@ -8,7 +7,6 @@ const complete = "Hoàn tất mô phỏng";
 const checkoutEn = /Pay VND\s*26,000/;
 const dialog = (page: Page) => page.getByRole("dialog");
 const isCheckout = (url: string) => new URL(url).pathname === paymentPath;
-
 async function startCheckout(page: Page, name: string | RegExp, hasTouch = false) {
   const button = dialog(page).getByRole("button", { name });
   const [response] = await Promise.all([
@@ -19,7 +17,6 @@ async function startCheckout(page: Page, name: string | RegExp, hasTouch = false
   ]);
   return response;
 }
-
 async function mockOrder(response: Response, amount: number) {
   expect(response.status(), await response.text()).toBe(201);
   const order = await response.json();
@@ -66,7 +63,7 @@ test("resumes the same QR and replaces it after expiry", async ({ buyer, cafes, 
   expect(resumed.expiresAt).toBe(first.expiresAt);
   await expect(qr).toBeVisible();
 
-  expireMockOrder(resumed.orderCode, buyer.id);
+  setMockOrderExpiry(resumed.orderCode, buyer.id, -60);
   const elapsed = Date.parse(resumed.expiresAt) - (await page.evaluate(() => Date.now()));
   await page.clock.fastForward(elapsed + 1000);
   await expect(qr).toBeHidden();
@@ -135,6 +132,7 @@ test("guest can sign in directly for checkout without consuming a free open", { 
   expect(await quota(context.request)).toMatchObject({ status: "limited", remaining: 10 });
   await dialog(page).getByRole("button", { name: "Complete simulation" }).click();
   await expect(page).toHaveURL(selected);
+  await dismissPaymentSuccess(page);
   await expectDetail(page);
 });
 
@@ -150,6 +148,84 @@ test("allows retry after a failed checkout request", async ({ buyer, cafes, page
   await expect(dialog(page).getByRole("status")).toHaveText(/Chưa tạo được mã QR. Hãy thử lại/);
   await mockOrder(await startCheckout(page, "Thử lại"), 10_000);
   await expect(dialog(page).getByRole("img", { name: qrName })).toBeVisible();
+});
+
+test("detects a slow settlement after a failed status check without reloading", async ({ buyer, cafes, page }) => {
+  expect(buyer.id).toBeTruthy();
+  await page.clock.install();
+  await page.goto(cafePath(cafes[10], "en"));
+  const order = await mockOrder(await startCheckout(page, checkoutEn), 26_000);
+  const statusPath = `${paymentPath}/${order.orderCode}`;
+  await expect(dialog(page).getByRole("img", { name: "Demo QR code" })).toBeVisible();
+  await page.route(`**${statusPath}`, (route) => route.abort("failed"), { times: 1 });
+  await page.clock.fastForward(130_000);
+  await expect(dialog(page).getByRole("status")).toContainText("Retrying automatically");
+  const header = page.locator(".site-header");
+  await expect(header.locator('a[aria-label^="0/10 opens"]')).toBeVisible();
+  const settled = await page.request.post(`${statusPath}/mock-complete`);
+  expect(await settled.json()).toEqual({ status: "paid" });
+  await dismissPaymentSuccess(page);
+  await expect(dialog(page)).toBeHidden({ timeout: 6000 });
+  await expect(header.getByRole("link", { name: /Unlimited café detail access/i })).toBeVisible();
+  await expectDetail(page);
+});
+
+test("tracks a list QR across routes and rejects late auth data after logout", async ({ buyer, cafes, page, request }) => {
+  const next = await register(request);
+  await page.goto(`/en?search=${encodeURIComponent(cafes[10].name)}`);
+  await page.locator(`a[href="${cafePath(cafes[10], "en")}"][aria-haspopup="dialog"]:visible`).first().click();
+  const order = await mockOrder(await startCheckout(page, "Get Cafe Maps Plus"), 26_000);
+  await dialog(page).getByRole("button", { name: "Maybe later" }).click();
+  const header = page.locator(".site-header");
+  await header.getByRole("link", { name: /^0\/10 opens/ }).click();
+  await expect(page).toHaveURL(/\/pricing#pass-plan$/);
+  const response = await page.request.post(`${paymentPath}/${order.orderCode}/mock-complete`);
+  expect(await response.json()).toEqual({ status: "paid" });
+  await dismissPaymentSuccess(page);
+  const plus = header.getByRole("link", { name: /Unlimited café detail access|Không giới hạn/i });
+  await expect(plus).toBeVisible();
+  await expect(page).toHaveURL(/\/pricing#pass-plan$/);
+
+  const mePath = "**/api-proxy/auth/me";
+  const held = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const staleProfile = page.waitForResponse(mePath);
+  await page.route(mePath, async (route) => {
+    const profile = await route.fetch();
+    expect(await profile.json()).toMatchObject({ id: buyer.id, detailPassExpiresAt: expect.any(String) });
+    held.resolve();
+    await release.promise;
+    await route.fulfill({ response: profile });
+  }, { times: 1 });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await held.promise;
+  try {
+    await header.getByRole("button", { name: "Tài khoản" }).click();
+    await header.getByRole("button", { name: "Log out", exact: true }).click();
+    await expect(page).toHaveURL("/en");
+    await expect(plus).toHaveCount(0);
+  } finally {
+    release.resolve();
+  }
+  await (await staleProfile).finished();
+  await header.getByRole("link", { name: "Login", exact: true }).click();
+  await page.locator('input[type="email"]').fill(next.email);
+  await page.locator('input[autocomplete="current-password"]').fill(next.password);
+  await page.locator("form").getByRole("button", { name: "Let’s go", exact: true }).click();
+  await expect(plus).toHaveCount(0);
+  await expect(header.getByRole("link", { name: new RegExp(quotaLabel(10)) })).toBeVisible();
+});
+
+test("opens the selected café when the list QR is still open", async ({ buyer, cafes, page }) => {
+  expect(buyer.id).toBeTruthy();
+  const path = cafePath(cafes[10], "en");
+  await page.goto(`/en?search=${encodeURIComponent(cafes[10].name)}`);
+  await page.locator(`a[href="${path}"][aria-haspopup="dialog"]:visible`).first().click();
+  await mockOrder(await startCheckout(page, "Get Cafe Maps Plus"), 26_000);
+  await dialog(page).getByRole("button", { name: "Complete simulation" }).click();
+  await expect(page).toHaveURL(path);
+  await dismissPaymentSuccess(page);
+  await expectDetail(page);
 });
 
 for (const width of [undefined, 320, 390]) {
@@ -184,6 +260,7 @@ for (const width of [undefined, 320, 390]) {
       ]);
       expect(response.ok()).toBeTruthy();
       expect(await response.json()).toEqual({ status: "paid" });
+      await dismissPaymentSuccess(page);
       await expect(dialog(page)).toBeHidden();
       await expectDetail(page);
       await expect(page).toHaveURL(path);

@@ -3,7 +3,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, Heart, Images } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
 import { savePlusCheckoutAfterAuth } from "@/lib/auth-client";
@@ -12,8 +12,10 @@ import CafePlusDialogFrame, { plusPrimaryAction } from "./CafePlusDialogFrame";
 
 export type QuotaNotice = { reason: "login" | "quota"; slug: string };
 
-export default function CafeQuotaNotice({ open, notice, isSignedIn, trigger, onClose, onPaid }: {
+export default function CafeQuotaNotice({ open, suspended, hasPass, notice, isSignedIn, trigger, onClose, onPaid }: {
   open: boolean;
+  suspended: boolean;
+  hasPass: boolean;
   notice: QuotaNotice;
   isSignedIn: boolean;
   trigger: RefObject<HTMLElement | null>;
@@ -26,16 +28,20 @@ export default function CafeQuotaNotice({ open, notice, isSignedIn, trigger, onC
   const returnUrl = `/${locale}/cafe/${encodeURIComponent(notice.slug)}?checkout=pass`;
   const actionClass = `${plusPrimaryAction} min-h-12 w-full justify-between text-base`;
 
+  useEffect(() => {
+    if (open && paying && isSignedIn && hasPass) onPaid();
+  }, [hasPass, isSignedIn, onPaid, open, paying]);
+
   const close = () => {
     setPaying(false);
     onClose();
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={(nextOpen) => { if (!nextOpen) close(); }}>
+    <Dialog.Root open={open && !suspended} onOpenChange={(nextOpen) => { if (!nextOpen) close(); }}>
       <CafePlusDialogFrame finalFocus={trigger} compact={paying}>
         {paying && isSignedIn ? (
-          <CafePaymentDialog cafeSlug={notice.slug} requiresLogin={false} onPaid={onPaid} onComparePlans={close} embedded />
+          <CafePaymentDialog cafeSlug={notice.slug} requiresLogin={false} onComparePlans={close} embedded />
         ) : (
           <>
             <Dialog.Title className="text-2xl leading-tight font-black tracking-tight">

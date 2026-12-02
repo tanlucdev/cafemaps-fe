@@ -12,8 +12,13 @@ export interface AuthUser {
   role: string
 }
 
-let meRequest: Promise<AuthUser | null> | null = null
-let authProbeFailed = false
+let meRequest: { key: string; promise: Promise<AuthUser | null> } | null = null
+let sessionRevision = 0
+let failedSession: string | null = null
+
+function authSessionKey() {
+  return JSON.stringify([sessionRevision, localStorage.getItem(AUTH_STORAGE_KEYS.accessToken), getAuthUser()?.id])
+}
 
 export function dispatchAuthChange() {
   if (typeof window === "undefined") return
@@ -22,7 +27,8 @@ export function dispatchAuthChange() {
 
 export function setAccessToken(token: string) {
   if (typeof window === "undefined") return
-  authProbeFailed = false
+  sessionRevision++
+  failedSession = null
   localStorage.setItem(AUTH_STORAGE_KEYS.accessToken, token)
 }
 
@@ -33,7 +39,7 @@ export function clearAccessToken() {
 
 export function setAuthUser(user: AuthUser) {
   if (typeof window === "undefined") return
-  authProbeFailed = false
+  failedSession = null
   localStorage.setItem(AUTH_STORAGE_KEYS.user, JSON.stringify(user))
   dispatchAuthChange()
 }
@@ -51,42 +57,50 @@ export function clearAuthUser() {
 }
 
 export async function refreshAuthUser(): Promise<AuthUser | null> {
-  if (typeof window === "undefined" || authProbeFailed) return null
-  if (meRequest) return meRequest
+  if (typeof window === "undefined") return null
+  const key = authSessionKey()
+  if (failedSession === key) return null
+  if (meRequest?.key === key) return meRequest.promise
 
-  meRequest = getMeApi()
+  const promise = getMeApi()
     .then((user) => {
+      if (authSessionKey() !== key) return getAuthUser()
       if (user) {
         setAuthUser(user)
         return user
       }
-      authProbeFailed = true
       clearAuthUser()
+      failedSession = authSessionKey()
+      dispatchAuthChange()
       return null
     })
     .catch((error) => {
+      if (authSessionKey() !== key) return getAuthUser()
       const status = error instanceof Error ? (error as Error & { status?: number }).status : undefined
       if (!status || ![401, 403].includes(status)) throw error
-      authProbeFailed = true
       clearAccessToken()
       clearAuthUser()
+      failedSession = authSessionKey()
       dispatchAuthChange()
       return null
     })
     .finally(() => {
-      meRequest = null
+      if (meRequest?.promise === promise) meRequest = null
     })
 
-  return meRequest
+  meRequest = { key, promise }
+  return promise
 }
 
 export async function logout() {
+  sessionRevision++
   try {
     await logoutApi()
   } catch {}
+  sessionRevision++
   clearAccessToken()
   clearAuthUser()
-  authProbeFailed = true
+  failedSession = authSessionKey()
   dispatchAuthChange()
 }
 

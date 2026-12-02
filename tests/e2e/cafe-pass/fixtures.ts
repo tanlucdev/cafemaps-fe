@@ -54,7 +54,14 @@ export async function expectDetail(page: Page) {
   ).toBeVisible();
 }
 
-export function expireMockOrder(orderCode: number, userId: string) {
+export async function dismissPaymentSuccess(page: Page) {
+  const popup = page.getByRole("dialog", { name: /Cảm ơn bạn đã chọn Cafe Maps!|Thank you for choosing Cafe Maps!/ });
+  await expect(popup).toHaveAccessibleDescription(/Thanh toán thành công|Payment successful/);
+  await popup.getByRole("button", { name: /Tiếp tục|Continue/, exact: true }).click();
+  await expect(popup).toBeHidden();
+}
+
+export function setMockOrderExpiry(orderCode: number, userId: string, secondsFromNow: number) {
   const url = new URL(process.env.CAFE_E2E_DATABASE_URL ?? "");
   const database = url.pathname.slice(1);
   if (
@@ -65,6 +72,7 @@ export function expireMockOrder(orderCode: number, userId: string) {
     url.hash ||
     !Number.isSafeInteger(orderCode) ||
     orderCode <= 0 ||
+    !Number.isSafeInteger(secondsFromNow) ||
     !/^[a-f0-9-]{36}$/i.test(userId)
   )
     throw new Error(
@@ -83,7 +91,7 @@ export function expireMockOrder(orderCode: number, userId: string) {
       "-v",
       "ON_ERROR_STOP=1",
       "-c",
-      `UPDATE cafe_detail_payments SET expires_at = now() - interval '1 minute'
+      `UPDATE cafe_detail_payments SET expires_at = now() + interval '${secondsFromNow} seconds'
      WHERE order_code = ${orderCode} AND user_id = '${userId}'
        AND payment_link_id = 'mock:${orderCode}' AND paid_at IS NULL
      RETURNING order_code`,
