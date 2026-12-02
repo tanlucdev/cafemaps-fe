@@ -87,13 +87,24 @@ export function MobileFilterBar({
           className={cn(menuCardClass, "justify-center")}
         />
 
-        <DistrictMultiSelect className="min-w-0 w-full" districts={districts} filter={filter} onChange={onChange} />
+        <DistrictMultiSelect
+          mobile
+          className={cn(
+            menuCardClass,
+            filter.districts?.length
+              ? "border-[var(--accent)] bg-[var(--accent-light)] text-[var(--accent)]"
+              : creamCardClass,
+          )}
+          districts={districts}
+          filter={filter}
+          onChange={onChange}
+        />
       </div>
       {showHint && (
         <button
           type="button"
           onClick={onOpen}
-          className="mt-2 flex w-full min-h-8 items-center rounded-xl bg-[#201006] px-3 py-1.5 text-left text-xs leading-4 text-white shadow-[var(--shadow-sm)] transition-colors hover:bg-[#3a1d0c] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] md:hidden"
+          className="mt-2 flex min-h-8 w-full items-center rounded-xl bg-[#201006] px-3 py-1.5 text-left text-xs leading-4 text-white shadow-[var(--shadow-sm)] transition-colors hover:bg-[#3a1d0c] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] md:hidden"
         >
           {tg("mobile.hint")}
         </button>

@@ -1,5 +1,4 @@
 "use client";
-
 import { useMemo } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
@@ -9,7 +8,12 @@ import SaveButton from "@/components/cafe/SaveButton";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import CafeStatsBadge from "@/components/cafe/CafeStatsBadge";
 import LockedCafeCard from "@/components/cafe/LockedCafeCard";
-import { formatCafeArea, getCafeTagTranslation, VIBE_TRANSLATION_KEYS } from "@/lib/cafe-labels";
+import {
+  formatCafeArea,
+  getCafeTagTranslation,
+  PURPOSE_TRANSLATION_KEYS,
+  VIBE_TRANSLATION_KEYS,
+} from "@/lib/cafe-labels";
 import { formatCafeDistanceParts } from "@/lib/distance";
 import { getCafeOpenStatus } from "@/lib/opening-hours";
 import { formatPrice, cn } from "@/lib/utils";
@@ -18,7 +22,6 @@ import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { ratingFor, VIBE_TAG_CLASSES, type CafeListProps } from "@/components/cafe/shared";
 import type { Cafe } from "@/types/cafe";
 import { useTranslations } from "next-intl";
-
 function CafeListRow({
   cafe,
   locale,
@@ -191,7 +194,7 @@ function CafeListRow({
           <div className="flex flex-wrap items-center gap-1.5">
             {tags.map((tag) => {
               const translation = getCafeTagTranslation(tag);
-              const classKey = VIBE_TRANSLATION_KEYS[tag] ?? tag;
+              const classKey = VIBE_TRANSLATION_KEYS[tag] ?? PURPOSE_TRANSLATION_KEYS[tag] ?? tag;
               const label = translation
                 ? tFilters(
                     `${translation.group}.${translation.key}` as Parameters<typeof tFilters>[0],
