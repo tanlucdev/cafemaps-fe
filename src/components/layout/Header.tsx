@@ -118,30 +118,28 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
               "border-[var(--header-actions-surface-border)] bg-[var(--header-actions-surface-bg)] shadow-[var(--header-actions-surface-shadow)]",
             )}
           >
-            {quota && (
-              <Link
-                href="/pricing#pass-plan"
-                prefetch={false}
-                aria-label={quota.status === "measure" ? t("pricing") : t("detailQuotaPricing", { quota: quotaLabel })}
-                title={quota.status === "measure" ? t("pricing") : quota.status === "unlimited" ? t("detailQuotaUnlimitedShort") : quotaLabel}
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-1.5 text-xs font-bold tabular-nums text-[var(--header-locale-text)] outline-none hover:bg-[var(--header-locale-hover-bg)] focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] min-[390px]:px-2"
-              >
-                {quota.status === "login-required" ? (
-                  <LockKeyhole size={13} aria-hidden />
-                ) : quota.status === "unlimited" ? (
-                  <BadgeCheck size={18} aria-hidden />
-                ) : (
-                  <>
-                    <Ticket size={13} aria-hidden />
-                    <span aria-hidden>
-                      {quota.status === "limited"
-                        ? `${quota.remaining}/${quota.limit}`
-                        : t("pricing")}
-                    </span>
-                  </>
-                )}
-              </Link>
-            )}
+            <Link
+              href="/pricing#pass-plan"
+              prefetch={false}
+              aria-label={!quota || quota.status === "measure" ? t("pricing") : t("detailQuotaPricing", { quota: quotaLabel })}
+              title={!quota || quota.status === "measure" ? t("pricing") : quota.status === "unlimited" ? t("detailQuotaUnlimitedShort") : quotaLabel}
+              className="inline-flex h-8 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-xs font-bold tabular-nums text-[var(--header-locale-text)] outline-none hover:bg-[var(--header-locale-hover-bg)] focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] min-[390px]:px-2"
+            >
+              {quota?.status === "login-required" ? (
+                <LockKeyhole size={13} aria-hidden />
+              ) : quota?.status === "unlimited" ? (
+                <BadgeCheck size={18} aria-hidden />
+              ) : (
+                <>
+                  <Ticket size={13} aria-hidden />
+                  <span aria-hidden>
+                    {quota?.status === "limited"
+                      ? `${quota.remaining}/${quota.limit}`
+                      : quota?.status === "measure" && t("pricing")}
+                  </span>
+                </>
+              )}
+            </Link>
             <ThemeToggle />
             <LocaleSwitcher
               className={cn(

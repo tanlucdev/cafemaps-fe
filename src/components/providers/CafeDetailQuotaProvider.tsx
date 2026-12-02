@@ -7,12 +7,16 @@ import {
   type CafeDetailQuota, type CafeOpenResult,
 } from "@/apis/cafes";
 import CafeQuotaNotice, { type QuotaNotice } from "@/components/cafe/CafeQuotaNotice";
+import CafePaymentConfirmation from "@/components/cafe/CafePaymentConfirmation";
+import type { CafeCheckout } from "@/apis/payments";
 import { useAuthState } from "@/components/layout/useAuthState";
 import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { getAuthUser, refreshAuthUser } from "@/lib/auth-client";
+import { getAuthUser } from "@/lib/auth-client";
+import { useCafePaymentStatus } from "./useCafePaymentStatus";
 
 const changeKey = "cafe-detail-quota-change";
+const confirmationKey = "cafe-plus-confirmed-orders";
 
 function notifyTabs(kind: "open" | "paid") {
   try {
@@ -22,11 +26,15 @@ function notifyTabs(kind: "open" | "paid") {
 
 type QuotaContext = ReturnType<typeof useAuthState> & {
   quota?: CafeDetailQuota;
+  quotaRefreshFailed: boolean;
+  paymentConfirmationOpen: boolean;
   showQuotaNotice: (notice: QuotaNotice, trigger: HTMLElement) => void;
   scope: string;
   readQuota: (force?: boolean) => Promise<CafeDetailQuota>;
   recordOpen: (slug: string, cafeId: string) => Promise<CafeOpenResult>;
   refreshPass: () => Promise<void>;
+  trackCheckout: (checkout: CafeCheckout) => void;
+  payment: ReturnType<typeof useCafePaymentStatus>;
 };
 
 const Context = createContext<QuotaContext | null>(null);
@@ -41,43 +49,48 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
   const auth = useAuthState();
   const router = useRouter();
   const pathname = usePathname();
-  const [notice, setNotice] = useState<QuotaNotice | null>(null);
+  const [notice, setNotice] = useState<(QuotaNotice & { scope: string; pathname: string }) | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const [confirmations, setConfirmations] = useState<{ scope: string; orders: number[] }>();
   const noticeTrigger = useRef<HTMLElement>(null);
   useEffect(() => { setNoticeOpen(false); }, [pathname]);
-  const showQuotaNotice = useCallback((notice: QuotaNotice, trigger: HTMLElement) => {
-    noticeTrigger.current = trigger;
-    setNotice(notice);
-    setNoticeOpen(true);
-  }, []);
   const { user, isAuthPending } = auth;
   const queryClient = useQueryClient();
-  const [revision, setRevision] = useState(0);
+  const [session, setSession] = useState<{ token: string | null; revision: number }>({ token: null, revision: 0 });
   const [now, setNow] = useState(Date.now);
   const [pending, setPending] = useState<ReadonlyMap<string, string>>(() => new Map());
   const writes = useRef(new Map<string, Promise<CafeOpenResult>>());
   const writeQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const passSync = useRef<{ scope: string; request: Promise<CafeDetailQuota | undefined> }>(null);
   const userId = user?.id;
-  const scope = JSON.stringify([userId, revision]);
-  const activeScope = useRef(scope);
+  const scope = JSON.stringify([userId, session.revision]);
+  const confirmationOrder = confirmations?.scope === scope ? confirmations.orders[0] : undefined;
+  const paymentConfirmationOpen = confirmationOrder !== undefined;
+  const activeScope = useRef<string | null>(scope);
+  const isCurrentSession = useCallback(() => activeScope.current === scope && getAuthUser()?.id === userId &&
+    localStorage.getItem(AUTH_STORAGE_KEYS.accessToken) === session.token, [scope, session.token, userId]);
+  const showQuotaNotice = useCallback((notice: QuotaNotice, trigger: HTMLElement) => {
+    noticeTrigger.current = trigger;
+    setNotice({ ...notice, scope, pathname });
+    setNoticeOpen(true);
+  }, [pathname, scope]);
 
   useEffect(() => {
     activeScope.current = scope;
     return () => {
+      activeScope.current = null;
       queryClient.removeQueries({ queryKey: [...cafeDetailQuotaKey, scope] });
       queryClient.removeQueries({ queryKey: ["cafe-detail", scope] });
+      queryClient.removeQueries({ queryKey: ["cafe-payment", scope] });
     };
   }, [scope, queryClient]);
 
   useEffect(() => {
-    let token = localStorage.getItem(AUTH_STORAGE_KEYS.accessToken);
     const sync = () => {
-      const next = localStorage.getItem(AUTH_STORAGE_KEYS.accessToken);
-      if (next !== token) {
-        token = next;
-        setRevision((value) => value + 1);
-      }
+      const token = localStorage.getItem(AUTH_STORAGE_KEYS.accessToken);
+      setSession((current) => current.token === token ? current : { token, revision: current.revision + 1 });
     };
+    sync();
     window.addEventListener("cafe-auth-change", sync);
     window.addEventListener("storage", sync);
     return () => {
@@ -94,9 +107,11 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
     refetchOnWindowFocus: false,
   }), [scope]);
   const passExpiry = user?.detailPassExpiresAt;
-  const hasPass = Boolean(passExpiry && Date.parse(passExpiry) > now);
-  const { data } = useQuery({ ...options(), enabled: !isAuthPending && !hasPass });
-  const current = hasPass
+  const hasPass = Boolean(!isAuthPending && passExpiry && Date.parse(passExpiry) > now);
+  const { data, isError: quotaRefreshFailed } = useQuery({
+    ...options(), enabled: !isAuthPending && !hasPass, staleTime: 30_000, refetchOnWindowFocus: true,
+  });
+  const current = isAuthPending ? undefined : hasPass
     ? { status: "unlimited" as const, expiresAt: passExpiry! }
     : data;
   const expires = current && Date.parse(current.status === "unlimited" ? current.expiresAt : current.resetAt);
@@ -106,22 +121,50 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
     queryClient.fetchQuery({ ...options(), ...(force && { staleTime: 0 }) }),
   [options, queryClient]);
 
-  const syncPass = useCallback(async () => {
-    const account = await refreshAuthUser();
-    const expiresAt = account?.detailPassExpiresAt;
-    if (activeScope.current !== scope) return;
-    if (expiresAt && Date.parse(expiresAt) > Date.now()) {
+  const syncPass = useCallback(() => {
+    if (passSync.current?.scope === scope) return passSync.current.request;
+    const refresh = async () => {
+      if (!isCurrentSession()) return;
       await queryClient.cancelQueries(options());
-      if (activeScope.current === scope) queryClient.setQueryData(options().queryKey, { status: "unlimited", expiresAt });
-    } else {
-      await readQuota(true);
-    }
-  }, [options, queryClient, readQuota, scope]);
+      if (!isCurrentSession()) return;
+      return queryClient.fetchQuery({ ...options(), staleTime: 0, retry: 2 });
+    };
+    const request = refresh().finally(() => {
+      if (passSync.current?.request === request) passSync.current = null;
+    });
+    passSync.current = { scope, request };
+    return request;
+  }, [isCurrentSession, options, queryClient, scope]);
 
   const refreshPass = useCallback(async () => {
-    await syncPass();
-    notifyTabs("paid");
-  }, [syncPass]);
+    const result = await syncPass();
+    if (result?.status === "unlimited" && isCurrentSession()) notifyTabs("paid");
+  }, [isCurrentSession, syncPass]);
+
+  const confirmPayment = useCallback((orderCode: number) => {
+    const show = () => {
+      if (!isCurrentSession()) return;
+      try {
+        const history = JSON.parse(localStorage.getItem(confirmationKey) ?? "[]");
+        const orders = Array.isArray(history) ? history : [];
+        if (orders.includes(orderCode)) return;
+        localStorage.setItem(confirmationKey, JSON.stringify([...orders.slice(-23), orderCode]));
+      } catch {}
+      setConfirmations((current) => ({
+        scope, orders: [...(current?.scope === scope ? current.orders : []), orderCode],
+      }));
+    };
+    if (navigator.locks) void navigator.locks.request(confirmationKey, show).catch(show);
+    else show();
+  }, [isCurrentSession, scope]);
+  const payment = useCafePaymentStatus(scope, isAuthPending ? undefined : userId ?? null,
+    quota?.status === "unlimited", refreshPass, confirmPayment);
+  const { track } = payment;
+  const trackCheckout = useCallback((checkout: CafeCheckout) => {
+    if (!isCurrentSession()) return;
+    if (checkout.status === "paid") void refreshPass().catch(() => {});
+    else track(checkout);
+  }, [isCurrentSession, refreshPass, track]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -145,7 +188,7 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
         else void readQuota(true).catch(() => {});
       }
     };
-    if (expires > now) timeout = setTimeout(refreshAtExpiry, Math.max(0, Math.min(expires - Date.now(), 2_147_483_647)));
+    if (expires > now) refreshAtExpiry();
     return () => clearTimeout(timeout);
   }, [expires, hasPass, now, readQuota, syncPass]);
 
@@ -154,9 +197,6 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
     const existing = writes.current.get(key);
     if (existing) return existing;
     setPending((items) => new Map(items).set(key, cafeId));
-    const token = localStorage.getItem(AUTH_STORAGE_KEYS.accessToken);
-    const isCurrentSession = () => activeScope.current === scope && getAuthUser()?.id === userId &&
-      localStorage.getItem(AUTH_STORAGE_KEYS.accessToken) === token;
     const write = async () => {
       try {
         if (!isCurrentSession()) throw new Error("Cafe detail session changed");
@@ -168,15 +208,21 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
           throw error;
         });
         if (isCurrentSession()) {
-          await queryClient.cancelQueries(options());
-          if (isCurrentSession()) queryClient.setQueryData(options().queryKey, result.quota);
+          if (passSync.current?.scope !== scope) await queryClient.cancelQueries(options());
+          if (isCurrentSession()) queryClient.setQueryData<CafeDetailQuota>(options().queryKey, (current) => {
+            if (current?.status === "unlimited" && Date.parse(current.expiresAt) > Date.now() &&
+                result.quota.status !== "unlimited") return current;
+            return result.quota;
+          });
         }
-        notifyTabs(result.quota.status === "unlimited" ? "paid" : "open");
         if (!isCurrentSession()) throw new Error("Cafe detail session changed");
+        notifyTabs(result.quota.status === "unlimited" ? "paid" : "open");
         return result;
       } catch (error) {
-        if (isCurrentSession()) void readQuota(true).catch(() => {});
-        notifyTabs("open");
+        if (isCurrentSession()) {
+          void readQuota(true).catch(() => {});
+          notifyTabs("open");
+        }
         throw error;
       } finally {
         writes.current.delete(key);
@@ -191,7 +237,7 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
     writeQueue.current = result.catch(() => {});
     writes.current.set(key, result);
     return result;
-  }, [scope, userId, options, queryClient, readQuota]);
+  }, [isCurrentSession, scope, options, queryClient, readQuota]);
 
   let displayQuota = quota;
   if (quota?.status === "limited" && pending.size) {
@@ -207,18 +253,20 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
 
   const closeNotice = () => setNoticeOpen(false);
   const completeNoticeCheckout = useCallback(() => {
-    if (!notice) return;
+    if (!notice || notice.scope !== scope || notice.pathname !== pathname) return;
     setNoticeOpen(false);
-    void refreshPass().catch(() => {}).then(() => router.push(`/cafe/${encodeURIComponent(notice.slug)}`));
-  }, [notice, refreshPass, router]);
+    router.push(`/cafe/${encodeURIComponent(notice.slug)}`);
+  }, [notice, pathname, router, scope]);
 
   return (
-    <Context.Provider value={{ ...auth, quota: displayQuota, showQuotaNotice, scope, readQuota, recordOpen, refreshPass }}>
+    <Context.Provider value={{ ...auth, quota: displayQuota, quotaRefreshFailed, paymentConfirmationOpen, showQuotaNotice, scope, readQuota, recordOpen, refreshPass, trackCheckout, payment }}>
       {children}
-      {notice && (
+      {notice?.scope === scope && notice.pathname === pathname && (
         <CafeQuotaNotice
           key={`${scope}:${notice.slug}`}
           open={noticeOpen}
+          suspended={paymentConfirmationOpen}
+          hasPass={quota?.status === "unlimited"}
           notice={notice}
           isSignedIn={Boolean(user)}
           trigger={noticeTrigger}
@@ -226,6 +274,11 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
           onPaid={completeNoticeCheckout}
         />
       )}
+      {paymentConfirmationOpen && <CafePaymentConfirmation key={confirmationOrder} hasPass={quota?.status === "unlimited"} close={() => {
+        setConfirmations((current) => current?.scope === scope
+          ? { scope, orders: current.orders.filter((orderCode) => orderCode !== confirmationOrder) }
+          : current);
+      }} />}
     </Context.Provider>
   );
 }

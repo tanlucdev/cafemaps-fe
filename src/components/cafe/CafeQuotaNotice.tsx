@@ -3,17 +3,19 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, Heart, Images } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Link, usePathname } from "@/i18n/navigation";
 import { savePlusCheckoutAfterAuth } from "@/lib/auth-client";
 import CafePaymentDialog from "./CafePaymentDialog";
-import CafePlusDialogFrame, { plusPrimaryAction } from "./CafePlusDialogFrame";
+import CafePlusDialogFrame, { CafePlusStepMascot, plusPrimaryAction } from "./CafePlusDialogFrame";
 
 export type QuotaNotice = { reason: "login" | "quota"; slug: string };
 
-export default function CafeQuotaNotice({ open, notice, isSignedIn, trigger, onClose, onPaid }: {
+export default function CafeQuotaNotice({ open, suspended, hasPass, notice, isSignedIn, trigger, onClose, onPaid }: {
   open: boolean;
+  suspended: boolean;
+  hasPass: boolean;
   notice: QuotaNotice;
   isSignedIn: boolean;
   trigger: RefObject<HTMLElement | null>;
@@ -27,24 +29,33 @@ export default function CafeQuotaNotice({ open, notice, isSignedIn, trigger, onC
   const returnUrl = `/${locale}/cafe/${encodeURIComponent(notice.slug)}?checkout=pass`;
   const actionClass = `${plusPrimaryAction} min-h-12 w-full justify-between text-base`;
 
+  useEffect(() => {
+    if (open && paying && isSignedIn && hasPass) onPaid();
+  }, [hasPass, isSignedIn, onPaid, open, paying]);
+
   const close = () => {
     setPaying(false);
     onClose();
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={(nextOpen) => { if (!nextOpen) close(); }}>
-      <CafePlusDialogFrame finalFocus={trigger} compact={paying}>
+    <Dialog.Root open={open && !suspended} onOpenChange={(nextOpen) => { if (!nextOpen) close(); }}>
+      <CafePlusDialogFrame finalFocus={trigger}>
         {paying && isSignedIn ? (
-          <CafePaymentDialog cafeSlug={notice.slug} requiresLogin={false} onPaid={onPaid} onComparePlans={close} embedded />
+          <CafePaymentDialog cafeSlug={notice.slug} requiresLogin={false} onComparePlans={close} embedded />
         ) : (
           <>
-            <Dialog.Title className="text-2xl leading-tight font-black tracking-tight">
-              {t("detailNoticeTitle")}
-            </Dialog.Title>
-            <Dialog.Description className="mt-2 text-sm leading-relaxed text-[var(--foreground-muted)]">
-              {t(!isSignedIn && notice.reason === "login" ? "detailNoticeLogin" : "detailNoticeQuota")}
-            </Dialog.Description>
+            <header className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <Dialog.Title className="text-2xl leading-tight font-black tracking-tight">
+                  {t("detailNoticeTitle")}
+                </Dialog.Title>
+                <Dialog.Description className="mt-2 text-sm leading-relaxed text-[var(--foreground-muted)]">
+                  {t(!isSignedIn && notice.reason === "login" ? "detailNoticeLogin" : "detailNoticeQuota")}
+                </Dialog.Description>
+              </div>
+              <CafePlusStepMascot step="offer" />
+            </header>
             <div className="my-4 space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] px-3.5 py-3">
               <p className="flex items-start gap-2.5 text-sm font-semibold">
                 <Images size={16} className="mt-0.5 shrink-0 text-[var(--focus)] dark:text-[var(--accent)]" aria-hidden="true" />

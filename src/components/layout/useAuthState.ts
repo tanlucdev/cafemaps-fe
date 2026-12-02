@@ -6,7 +6,6 @@ import { getAuthUser, refreshAuthUser } from "@/lib/auth-client"
 
 export function useAuthState() {
   const [user, setUser] = useState<ReturnType<typeof getAuthUser>>(null)
-  const [sessionHint, setSessionHint] = useState(false)
   const [isAuthPending, setIsAuthPending] = useState(true)
 
   useEffect(() => {
@@ -14,23 +13,11 @@ export function useAuthState() {
     const syncUser = () => {
       const nextUser = getAuthUser()
       setUser(nextUser)
-      setSessionHint(Boolean(nextUser))
       setIsAuthPending(false)
     }
     const refresh = () => {
-      const cachedUser = getAuthUser()
-      if (cachedUser) {
-        setUser(cachedUser)
-        setSessionHint(true)
-      }
-
       refreshAuthUser()
-        .then((nextUser) => {
-          if (!active) return
-          setUser(nextUser)
-          setSessionHint(Boolean(nextUser))
-          setIsAuthPending(false)
-        })
+        .then(() => { if (active) syncUser() })
         .catch(() => { if (active) setIsAuthPending(false) })
     }
     const refreshOnVisible = () => {
@@ -54,5 +41,5 @@ export function useAuthState() {
     }
   }, [])
 
-  return { user, isAuthPending, isLoggedIn: Boolean(user) || sessionHint }
+  return { user, isAuthPending, isLoggedIn: Boolean(user) }
 }

@@ -105,7 +105,7 @@ function sql(url, statement) {
 }
 
 async function availablePorts() {
-  const servers = [createServer(), createServer()];
+  const servers = [createServer(), createServer(), createServer()];
   try {
     return await Promise.all(
       servers.map(async (server) => {
@@ -150,13 +150,7 @@ try {
   await pg("pg_dump", source, ["--format=custom", "--file", dump]).done;
   // Complete CREATE before reacting to a signal so cleanup knows whether this run owns the DB.
   if (interrupted) throw new Error("Cafe Maps Plus E2E run interrupted.");
-  const create = pg("psql", admin, [
-    "-X",
-    "-v",
-    "ON_ERROR_STOP=1",
-    "-c",
-    `CREATE DATABASE ${databaseName} TEMPLATE template0`,
-  ]);
+  const create = pg("psql", admin, ["-X", "-v", "ON_ERROR_STOP=1", "-c", `CREATE DATABASE ${databaseName} TEMPLATE template0`]);
   children.delete(create.child);
   await create.done;
   created = true;
@@ -182,9 +176,11 @@ try {
   `,
   );
 
-  const [apiPort, webPort] = await availablePorts();
+  const [apiPort, webPort, payosPort] = await availablePorts();
   const apiURL = `http://localhost:${apiPort}/api`;
   const baseURL = `http://localhost:${webPort}`;
+  const payosURL = process.env.CAFE_E2E_SIGNED_PAYOS === "1" ? `http://127.0.0.1:${payosPort}` : undefined;
+  const checksum = randomUUID();
   const apiEnv = {
     ...env,
     DATABASE_URL: database.href,
@@ -194,20 +190,25 @@ try {
     FRONTEND_URL: baseURL,
     NODE_ENV: "development",
     CAFE_DETAIL_ACCESS_MODE: "enforce",
-    PAYOS_MOCK_ENABLED: "true",
+    PAYOS_MOCK_ENABLED: payosURL ? "false" : "true",
+    ...(payosURL && { PAYOS_BASE_URL: payosURL, PAYOS_CLIENT_ID: "fixture", PAYOS_API_KEY: "fixture", PAYOS_CHECKSUM_KEY: checksum, PAYOS_RETURN_URL: baseURL }),
     JWT_SECRET: randomUUID(),
     RESEND_API_KEY: "re_local_only",
     GOOGLE_CLIENT_ID: "local-e2e",
     GOOGLE_CLIENT_SECRET: "local-e2e",
     GOOGLE_OAUTH_REDIRECT_URI: `${apiURL}/auth/oauth/google/callback`,
   };
+  if (payosURL) {
+    const vendor = start(process.execPath, [join(frontend, "scripts/cafe-e2e-payos.mjs")], {
+      env: { ...env, CAFE_E2E_BACKEND_DIR: backend, CAFE_E2E_PAYOS_API: apiURL, CAFE_E2E_PAYOS_PORT: String(payosPort), PAYOS_CHECKSUM_KEY: checksum },
+    });
+    await waitFor(`${payosURL}/ready`, vendor);
+  }
   const api = start(
     process.execPath,
     [
       join(backend, "node_modules/ts-node/dist/bin.js"),
-      "--transpile-only",
-      "--project",
-      join(backend, "tsconfig.json"),
+      "--transpile-only", "--project", join(backend, "tsconfig.json"),
       join(backend, "src/main.ts"),
     ],
     { cwd: scratch, env: apiEnv },
@@ -218,9 +219,7 @@ try {
     await start(
       process.execPath,
       [
-        "--test",
-        "-r",
-        join(backend, "node_modules/ts-node/register"),
+        "--test", "-r", join(backend, "node_modules/ts-node/register"),
         join(backend, "test/cafe-detail-access.postgres.test.ts"),
         join(backend, "test/cafe-payments.postgres.test.ts"),
       ],
@@ -241,15 +240,8 @@ try {
 
   // Next writes build and generated TypeScript files into its project directory.
   await Promise.all(
-    [
-      "src",
-      "public",
-      "next.config.ts",
-      "package.json",
-      "yarn.lock",
-      "tsconfig.json",
-      "postcss.config.mjs",
-    ].map((file) => cp(join(frontend, file), join(web, file), { recursive: true })),
+    ["src", "public", "next.config.ts", "package.json", "yarn.lock", "tsconfig.json", "postcss.config.mjs"]
+      .map((file) => cp(join(frontend, file), join(web, file), { recursive: true })),
   );
   await symlink(join(frontend, "node_modules"), join(web, "node_modules"));
   const webEnv = {
@@ -276,6 +268,7 @@ try {
         CAFE_E2E_BASE_URL: baseURL,
         CAFE_E2E_DATABASE_URL: database.href,
         CAFE_E2E_IPHONE: process.env.CAFE_E2E_IPHONE,
+        ...(payosURL && { CAFE_E2E_PAYOS_FIXTURE: payosURL }),
       },
     },
   ).done;
