@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { Suspense } from "react";
 import { AUTH_COOKIE_KEYS } from "@/constants/auth-keys";
 import { isUnauthorizedError } from "@/apis/http";
 import { getVisitedCafeEntries } from "@/apis/visited";
 import { createLocalizedMetadata, normalizeLocale } from "@/lib/metadata";
 import MapPageClient from "./MapPageClient";
+import MapLoading from "./loading";
 
 interface MapPageProps {
   params: Promise<{ locale: string }>;
@@ -26,7 +28,11 @@ export async function generateMetadata({ params }: MapPageProps): Promise<Metada
   });
 }
 
-export default async function MapPage({ params }: MapPageProps) {
+export default function MapPage(props: MapPageProps) {
+  return <Suspense fallback={<MapLoading />}><MapData {...props} /></Suspense>;
+}
+
+async function MapData({ params }: MapPageProps) {
   const { locale } = await params;
   const token = (await cookies()).get(AUTH_COOKIE_KEYS.accessToken)?.value ?? null;
   const visitedEntries = token

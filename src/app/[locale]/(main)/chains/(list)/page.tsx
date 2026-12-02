@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import { getChains } from "@/apis/chains";
 import ChainCard from "@/components/chains/ChainCard";
@@ -34,7 +34,7 @@ export default async function ChainsPage({
   const result = await getChains(locale, page, 12);
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl px-4 pt-24 pb-20 sm:px-6 lg:px-10">
-      <Link href={`/${locale}`} className="text-sm font-bold text-[var(--accent)]">
+      <Link href="/" className="text-sm font-bold text-[var(--accent)]">
         ← {t("back")}
       </Link>
       <div className="mt-8 mb-8">
@@ -56,7 +56,7 @@ export default async function ChainsPage({
         {page > 1 && (
           <Link
             className="rounded-full border px-4 py-2 font-bold"
-            href={`/${locale}/chains?page=${page - 1}`}
+            href={`/chains?page=${page - 1}`}
           >
             {t("previous")}
           </Link>
@@ -64,7 +64,7 @@ export default async function ChainsPage({
         {result.data.length === result.limit && (
           <Link
             className="rounded-full bg-[var(--accent)] px-4 py-2 font-bold text-white"
-            href={`/${locale}/chains?page=${page + 1}`}
+            href={`/chains?page=${page + 1}`}
           >
             {t("next")}
           </Link>

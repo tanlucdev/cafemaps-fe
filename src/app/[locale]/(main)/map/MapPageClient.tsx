@@ -3,6 +3,8 @@
 import "mapbox-gl/dist/mapbox-gl.css";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Image from "next/image";
 import type mapboxgl from "mapbox-gl";
 import { useTranslations } from "next-intl";
 import type { Cafe } from "@/types/cafe";
@@ -10,8 +12,8 @@ import { getCurrentAccessToken, saveAuthReturnUrl } from "@/lib/auth-client";
 import { coverObjectPosition } from "@/lib/cover-image";
 import { isUnauthorizedError } from "@/apis/http";
 import { markVisitedCafe, unmarkVisitedCafe } from "@/apis/visited";
-import { useRouter } from "@/i18n/navigation";
-import { cafeHref, cafePoint, statusLabel, type CafeCollection, type Point } from "./helpers";
+import { Link, useRouter } from "@/i18n/navigation";
+import { cafePoint, statusLabel, type CafeCollection, type Point } from "./helpers";
 import { MapPanel } from "./MapPanel";
 import { useVisitedMapData } from "./useVisitedMapData";
 import { useTheme } from "@/components/providers/ThemeProvider";
@@ -41,6 +43,7 @@ export default function MapPageClient({
   const mapboxRef = useRef<MapboxModule | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<mapboxgl.Popup | null>(null);
+  const [popupContent, setPopupContent] = useState<HTMLDivElement | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
@@ -195,17 +198,13 @@ export default function MapPageClient({
     if (!selectedCafe || !mapRef.current || !mapboxRef.current) {
       popupRef.current?.remove();
       popupRef.current = null;
+      setPopupContent(null);
       return;
     }
     const point = cafePoint(selectedCafe, visitedIds.has(selectedCafe.id));
     if (!point) return;
     const el = document.createElement("div");
     el.className = "w-[230px] overflow-hidden rounded-2xl bg-[var(--surface-raised)] text-[var(--foreground)] shadow-[var(--shadow-sm)]";
-    el.innerHTML = `<img src="${selectedCafe.coverImage ?? selectedCafe.images[0] ?? "/image/logo.png"}" alt="" class="h-24 w-full object-cover" style="object-position:${coverObjectPosition(selectedCafe)}"><div class="p-3"><p class="font-black">${selectedCafe.name}</p><p class="mt-1 text-xs text-[var(--foreground-muted)]">${selectedCafe.district ?? ""} · ${statusLabel(selectedCafe, t)}</p><div class="mt-3 flex gap-2"><button data-visit class="min-h-9 flex-1 rounded-full bg-[var(--accent)] px-3 text-xs font-black text-[var(--accent-foreground)]">${visitedIds.has(selectedCafe.id) ? t("unmark") : t("mark")}</button><a class="inline-flex min-h-9 items-center rounded-full border border-[var(--border)] px-3 text-xs font-black" href="${cafeHref(locale, selectedCafe)}">${t("detail")}</a></div></div>`;
-    el.querySelector("[data-visit]")?.addEventListener(
-      "click",
-      () => void toggleVisited(selectedCafe),
-    );
     popupRef.current?.remove();
     popupRef.current = new mapboxRef.current.Popup({
       offset: 18,
@@ -216,11 +215,12 @@ export default function MapPageClient({
       .setLngLat(point.geometry.coordinates as [number, number])
       .setDOMContent(el)
       .addTo(mapRef.current);
+    setPopupContent(el);
     mapRef.current.easeTo({
       center: point.geometry.coordinates as [number, number],
       zoom: Math.max(mapRef.current.getZoom(), 13),
     });
-  }, [locale, selectedCafe, t, toggleVisited, visitedIds]);
+  }, [selectedCafe, visitedIds]);
 
   if (!token) {
     return (
@@ -258,6 +258,31 @@ export default function MapPageClient({
           compact
         />
       </section>
+      {selectedCafe && popupContent && createPortal(
+        <>
+          <Image
+            src={selectedCafe.coverImage ?? selectedCafe.images[0] ?? "/image/logo.png"}
+            alt=""
+            width={230}
+            height={96}
+            className="h-24 w-full object-cover"
+            style={{ objectPosition: coverObjectPosition(selectedCafe) }}
+          />
+          <div className="p-3">
+            <p className="font-black">{selectedCafe.name}</p>
+            <p className="mt-1 text-xs text-[var(--foreground-muted)]">{selectedCafe.district ?? ""} · {statusLabel(selectedCafe, t)}</p>
+            <div className="mt-3 flex gap-2">
+              <button type="button" onClick={() => void toggleVisited(selectedCafe)} className="min-h-9 flex-1 rounded-full bg-[var(--accent)] px-3 text-xs font-black text-[var(--accent-foreground)]">
+                {visitedIds.has(selectedCafe.id) ? t("unmark") : t("mark")}
+              </button>
+              <Link href={`/cafe/${selectedCafe.slug}`} className="inline-flex min-h-9 items-center rounded-full border border-[var(--border)] px-3 text-xs font-black">
+                {t("detail")}
+              </Link>
+            </div>
+          </div>
+        </>,
+        popupContent,
+      )}
     </main>
   );
 }

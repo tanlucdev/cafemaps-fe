@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Check, Coffee, ExternalLink, MapPinned } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import type { Cafe } from "@/types/cafe";
 import { coverObjectPosition } from "@/lib/cover-image";
 import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
@@ -118,13 +119,14 @@ export function MapPanel({
                   >
                     {busyId === cafe.id ? "..." : visited ? t("unmark") : t("mark")}
                   </button>
-                  <a
+                  <Link
                     onClick={(e) => e.stopPropagation()}
-                    href={`./cafe/${cafe.slug}`}
+                    href={`/cafe/${cafe.slug}`}
+                    aria-label={cafe.name}
                     className="ml-auto inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] text-[var(--accent)]"
                   >
                     <ExternalLink size={13} />
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>

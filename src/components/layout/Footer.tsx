@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { ContributePendingSignal } from "@/components/providers/ContributeNavigation";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -206,9 +207,11 @@ function FooterLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
+      feedback={href !== "/contribute"}
       className="inline-flex min-h-10 w-fit items-center text-sm font-medium text-[var(--foreground-muted)] underline-offset-4 transition hover:translate-x-0.5 hover:text-[var(--accent-hover)] hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--footer-focus-offset)] focus-visible:outline-none sm:min-h-0"
     >
       {children}
+      {href === "/contribute" && <ContributePendingSignal />}
     </Link>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { Suspense } from "react";
 import { AUTH_COOKIE_KEYS } from "@/constants/auth-keys";
 import { getQuizStats, type QuizStats } from "@/apis/quiz";
 import { getMyReviews } from "@/apis/reviews";
@@ -11,6 +12,7 @@ import type { SavedCafeEntry } from "@/types/cafe";
 import type { ProfileReviewListResponse } from "@/types/review";
 import ProfilePageClient from "./_components/ProfilePageClient";
 import type { ProfileTab } from "./_components/ProfilePageClient/types";
+import ProfileLoading from "./loading";
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -40,7 +42,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   });
 }
 
-export default async function ProfilePage({ params, searchParams }: PageProps) {
+export default function ProfilePage(props: PageProps) {
+  return (
+    <Suspense fallback={<ProfileLoading />}>
+      <ProfileData {...props} />
+    </Suspense>
+  );
+}
+
+async function ProfileData({ params, searchParams }: PageProps) {
   const { locale } = await params;
   const tab = (await searchParams).tab;
   const cookieStore = await cookies();

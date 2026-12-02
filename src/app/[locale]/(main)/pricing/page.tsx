@@ -1,10 +1,12 @@
 import Image from "next/image";
+import { Suspense } from "react";
 import { getCafePassPricing } from "@/apis/payments";
 import { ArrowLeft, ArrowRight, Check, Coffee, Heart, Images, Store, Ticket } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { createLocalizedMetadata } from "@/lib/metadata";
 import styles from "./pricing.module.css";
+import PricingLoading from "./loading";
 
 const copy = {
   vi: {
@@ -90,7 +92,11 @@ export async function generateMetadata({ params }: PageProps) {
   };
 }
 
-export default async function PricingPage({ params, searchParams }: PageProps) {
+export default function PricingPage(props: PageProps) {
+  return <Suspense fallback={<PricingLoading />}><PricingContent {...props} /></Suspense>;
+}
+
+async function PricingContent({ params, searchParams }: PageProps) {
   const { locale } = await params;
   const english = locale === "en";
   const t = copy[english ? "en" : "vi"];

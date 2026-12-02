@@ -9,7 +9,7 @@ import {
 import CafeQuotaNotice, { type QuotaNotice } from "@/components/cafe/CafeQuotaNotice";
 import { useAuthState } from "@/components/layout/useAuthState";
 import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys";
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { getAuthUser, refreshAuthUser } from "@/lib/auth-client";
 
 const changeKey = "cafe-detail-quota-change";
@@ -40,9 +40,11 @@ export function useCafeDetailQuota() {
 export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
   const auth = useAuthState();
   const router = useRouter();
+  const pathname = usePathname();
   const [notice, setNotice] = useState<QuotaNotice | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const noticeTrigger = useRef<HTMLElement>(null);
+  useEffect(() => { setNoticeOpen(false); }, [pathname]);
   const showQuotaNotice = useCallback((notice: QuotaNotice, trigger: HTMLElement) => {
     noticeTrigger.current = trigger;
     setNotice(notice);
