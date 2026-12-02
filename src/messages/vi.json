@@ -48,6 +48,28 @@
       "other": "Khác"
     }
   },
+  "photoCopyright": {
+    "title": "Bản quyền hình ảnh",
+    "intro": "Cafe Maps tổng hợp ảnh quán từ nhiều nguồn, nên có thể có ảnh được đăng khi chưa xin phép. Nếu đó là ảnh của bạn, hãy nhắn tụi mình để xem xét và xử lý.",
+    "requestLink": "Báo ảnh dùng chưa có phép",
+    "followUp": {
+      "title": "Sau khi gửi yêu cầu",
+      "body": "Tụi mình sẽ xem thông tin bạn gửi để xác định đúng ảnh và cân nhắc gỡ ảnh hoặc sửa nguồn. Bạn có thể để lại email để tụi mình liên hệ nếu cần hỏi thêm."
+    },
+    "contributions": {
+      "title": "Quyền sử dụng ảnh",
+      "body": "Ghi nguồn không thay thế cho sự cho phép sử dụng. Khi góp ảnh cho Cafe Maps hoặc đăng lại ảnh bạn thấy ở đây, hãy dùng ảnh bạn tự chụp hoặc xin phép người có quyền sử dụng ảnh."
+    },
+    "requestTitle": "Yêu cầu gỡ ảnh hoặc sửa nguồn",
+    "requestIntro": "Nếu Cafe Maps đang dùng ảnh của bạn khi chưa có phép, hoặc ghi nguồn chưa đúng, hãy gửi thông tin bên dưới để tụi mình xem xét yêu cầu.",
+    "requestPhoto": "Link trang quán và vị trí hoặc mô tả để nhận ra ảnh.",
+    "requestSource": "Tên tác giả hoặc nguồn gốc ảnh, kèm link bài đăng gốc nếu có.",
+    "requestAction": "Điều bạn muốn Cafe Maps chỉnh sửa hoặc gỡ bỏ.",
+    "message": "Nội dung yêu cầu",
+    "submit": "Gửi yêu cầu",
+    "success": "Cafe Maps đã nhận yêu cầu của bạn.",
+    "again": "Gửi yêu cầu khác"
+  },
   "metadata": {
     "home": {
       "title": "Cafe Maps — Khám phá quán cà phê TP.HCM",

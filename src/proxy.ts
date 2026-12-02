@@ -25,6 +25,7 @@ const NOT_FOUND_HTML = `<!doctype html>
 </html>`;
 const LOCALIZED_ROUTE_PREFIXES = [
   "/about",
+  "/ban-quyen-hinh-anh",
   "/blog",
   "/cafe",
   "/chains",

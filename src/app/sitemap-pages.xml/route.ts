@@ -6,6 +6,7 @@ export const dynamic = "force-static"
 export function GET() {
   return localizedSitemap([
     "",
+    "/ban-quyen-hinh-anh",
     "/quiz",
     "/contribute",
     "/contribute/suggest",
