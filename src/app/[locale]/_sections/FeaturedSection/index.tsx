@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import type { Cafe, CafeFilter as Filter } from "@/types/cafe";
 import type { RecentlyViewedCafe } from "@/apis/recently-viewed";
 import { isCafeOpenNow, matchesCafeHours } from "@/lib/opening-hours";
 import { includesDistrict } from "@/lib/district-filter";
+import { hasActiveSearchFilters } from "@/lib/search-state";
 import FeaturedSectionControls from "../FeaturedSectionControls";
 import FeaturedSectionResults from "../FeaturedSectionResults";
 import FeaturedSectionToolbar from "../FeaturedSectionToolbar";
@@ -32,6 +33,7 @@ interface FeaturedSectionProps {
   serverIsMember?: boolean;
   deferData?: boolean;
   recentlyViewed?: RecentlyViewedCafe[];
+  children: ReactNode;
 }
 
 export default function FeaturedSection({
@@ -43,6 +45,7 @@ export default function FeaturedSection({
   serverIsMember,
   deferData = false,
   recentlyViewed = [],
+  children,
 }: FeaturedSectionProps) {
   const ts = useTranslations("search");
   const reduceMotion = usePrefersReducedMotion();
@@ -181,9 +184,9 @@ export default function FeaturedSection({
         onFilterChange={handleFilterChange}
         onSearchSubmit={handleSearchSubmit}
       />
-      <main
+      <section
         ref={resultsRef}
-        className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-4 pb-[calc(var(--mobile-bottom-nav-height)+env(safe-area-inset-bottom,0px)+1.5rem)] sm:px-6 sm:pt-6 md:pb-12 lg:px-8"
+        className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-4 pb-6 sm:px-6 sm:pt-6 md:pb-12 lg:px-8"
       >
         <FeaturedSectionToolbar
           reduceMotion={reduceMotion}
@@ -217,7 +220,8 @@ export default function FeaturedSection({
           onRetry={() => void cafesQuery.refetch()}
         />
         <RecentlyViewedRail items={recentlyViewed} locale={locale} />
-      </main>
+        {page === 1 && !hasActiveSearchFilters(filter) && children}
+      </section>
     </div>
   );
 }

@@ -1464,7 +1464,12 @@
     "empty": "Chưa có chuỗi cà phê phù hợp.",
     "previous": "Trước",
     "next": "Tiếp",
-    "branchCount": "{count} chi nhánh trên Cafe Maps"
+    "branchCount": "{count} chi nhánh trên Cafe Maps",
+    "previewTitle": "Chuỗi cà phê",
+    "previewViewAll": "Xem tất cả",
+    "previewViewAllLabel": "Xem tất cả chuỗi cà phê",
+    "previewLoading": "Đang tải chuỗi cà phê…",
+    "previewBranchCount": "{count, number} chi nhánh"
   },
   "nearby": {
     "button": "Gần đây",

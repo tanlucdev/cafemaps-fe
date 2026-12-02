@@ -2,11 +2,18 @@
 
 import Image from "next/image";
 import { Clock3, MapPin } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  getRecentlyViewed,
+  recentlyViewedQueryKey,
+  type RecentlyViewedCafe,
+} from "@/apis/recently-viewed";
+import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
+import { AUTH_COOKIE_KEYS } from "@/constants/auth-keys";
 import { Link } from "@/i18n/navigation";
 import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { coverObjectPosition } from "@/lib/cover-image";
 import { formatViewedAt } from "@/lib/format-viewed-at";
-import type { RecentlyViewedCafe } from "@/apis/recently-viewed";
 
 export default function RecentlyViewedRail({
   items,
@@ -15,7 +22,15 @@ export default function RecentlyViewedRail({
   items: RecentlyViewedCafe[];
   locale: string;
 }) {
-  if (items.length === 0) return null;
+  const { user, isAuthPending, scope } = useCafeDetailQuota();
+  const { data } = useQuery({
+    queryKey: [...recentlyViewedQueryKey, scope, locale],
+    queryFn: ({ signal }) => getRecentlyViewed(AUTH_COOKIE_KEYS.accessToken, locale, 3, signal),
+    enabled: Boolean(user),
+    staleTime: 0,
+  });
+  const history = isAuthPending ? items : user ? (data ?? []) : [];
+  if (history.length === 0) return null;
 
   const copy =
     locale === "en"
@@ -46,7 +61,7 @@ export default function RecentlyViewedRail({
       </div>
 
       <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-        {items.slice(0, 3).map(({ cafe, viewedAt }, index) => {
+        {history.slice(0, 3).map(({ cafe, viewedAt }, index) => {
           const viewedAtLabel = viewedAt ? formatViewedAt(viewedAt, locale) : null;
 
           return (

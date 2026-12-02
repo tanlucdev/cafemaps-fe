@@ -18,7 +18,7 @@ export default function PageTransition({ children }: { children: React.ReactNode
       initial={!hasMounted || reduceMotion ? false : { opacity: 0.96, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      className="app-main flex-1"
+      className={`app-main flex-1 ${pathname === "/" ? "max-md:!pb-0" : ""}`}
     >
       {children}
     </motion.main>

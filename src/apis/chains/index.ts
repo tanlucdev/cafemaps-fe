@@ -37,13 +37,37 @@ function localeQuery(locale?: string | null) {
 export async function getChains(locale?: string | null, page = 1, limit = 12) {
   const params = new URLSearchParams({
     locale: locale === "en" ? "en" : "vi",
-    page: String(page),
-    limit: String(Math.min(limit, 50)),
+    page: "1",
+    limit: "50",
   });
-  const result = await apiFetch<ChainsResponse>(`/chains?${params}`, {
+  const options = {
     next: { revalidate: 300, tags: ["cafes"] },
-  });
-  return { ...result, data: result.data.map((chain) => mapChain(chain as RawChain, locale)) };
+  };
+  const firstPage = await apiFetch<ChainsResponse>(`/chains?${params}`, options);
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(0, Math.ceil(firstPage.total / 50) - 1) }, (_, index) => {
+      const nextParams = new URLSearchParams(params);
+      nextParams.set("page", String(index + 2));
+      return apiFetch<ChainsResponse>(`/chains?${nextParams}`, options);
+    }),
+  );
+  const chains = [firstPage, ...remainingPages]
+    .flatMap((result) => result.data)
+    .map((chain) => mapChain(chain as RawChain, locale))
+    .sort(
+      (a, b) =>
+        b.branchCount - a.branchCount ||
+        a.name.localeCompare(b.name, locale === "en" ? "en" : "vi") ||
+        a.id.localeCompare(b.id),
+    );
+  const safePage = Math.max(1, Math.floor(page) || 1);
+  const safeLimit = Math.min(50, Math.max(1, Math.floor(limit) || 12));
+  return {
+    data: chains.slice((safePage - 1) * safeLimit, safePage * safeLimit),
+    total: firstPage.total,
+    page: safePage,
+    limit: safeLimit,
+  };
 }
 
 export async function getChainBySlug(slug: string, locale?: string | null) {

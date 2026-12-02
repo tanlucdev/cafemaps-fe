@@ -1336,7 +1336,12 @@
     "empty": "No coffee chains found.",
     "previous": "Previous",
     "next": "Next",
-    "branchCount": "{count} Cafe Maps branches"
+    "branchCount": "{count} Cafe Maps branches",
+    "previewTitle": "Coffee chains",
+    "previewViewAll": "View all",
+    "previewViewAllLabel": "View all coffee chains",
+    "previewLoading": "Loading coffee chains…",
+    "previewBranchCount": "{count, plural, one {# branch} other {# branches}}"
   },
   "nearby": {
     "button": "Nearby",

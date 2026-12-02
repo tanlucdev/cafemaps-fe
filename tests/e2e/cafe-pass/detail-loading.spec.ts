@@ -1,4 +1,30 @@
-import { expect, expectDetail, quotaLabel, test } from "./fixtures";
+import { expect, expectDetail, quotaLabel, register, test } from "./fixtures";
+
+test("signed-in history updates on Back and appears before chains", async ({ page }) => {
+  await register(page.request);
+  await page.goto("/vi");
+  const history = page.getByRole("region", { name: "Bạn vừa xem" });
+  const chains = page.getByRole("region", { name: "Chuỗi cà phê", exact: true });
+  await expect(chains).toBeVisible();
+  await expect(history).toHaveCount(0);
+
+  const card = page.locator('main a[href^="/vi/cafe/"]:visible')
+    .filter({ has: page.getByRole("heading") }).first();
+  const href = await card.getAttribute("href");
+  const tracked = page.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().endsWith("/view") && response.ok(),
+  );
+  await card.click();
+  await expectDetail(page);
+  await tracked;
+
+  await page.goBack();
+  await expect(history.locator(`a[href="${href}"]`)).toBeVisible();
+  await expect(history.locator("xpath=following-sibling::*[1]")).toHaveAttribute(
+    "aria-labelledby",
+    "explore-chains-heading",
+  );
+});
 
 test("mobile shows a skeleton, renders detail before the write returns, then reopens from memory", { tag: "@iphone" }, async ({ page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 390, height: 844 });
