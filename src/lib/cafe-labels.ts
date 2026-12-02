@@ -19,11 +19,13 @@ export const VIBE_TRANSLATION_KEYS: Record<string, string> = {
   "lãng mạn": "romantic",
   romantic: "romantic",
   minimalist: "minimalist",
+  Minimalist: "minimalist",
 };
 
 export const PURPOSE_TRANSLATION_KEYS: Record<string, string> = {
   "làm việc": "work",
   work: "work",
+  Work: "work",
   "học tập": "study",
   study: "study",
   "hẹn hò": "date",

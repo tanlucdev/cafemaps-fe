@@ -30,6 +30,8 @@ export const VIBE_TAG_CLASSES: Record<string, string> = {
   nature: "bg-[#E8F2E8] text-[#2B6E2B] dark:bg-[#142814] dark:text-[#90C890]",
   creative: "bg-[#FFF1E6] text-[#B84E0A] dark:bg-[#3A1E0A] dark:text-[#F3A66A]",
   romantic: "bg-[#FDEEF4] text-[#B4325E] dark:bg-[#3A1224] dark:text-[#E890B4]",
+  work: "bg-[#E4EFF8] text-[#2A5278] dark:bg-[#142A3D] dark:text-[#A9CEE8]",
+  artistic: "bg-[#F1E4F0] text-[#713C70] dark:bg-[#382039] dark:text-[#E4B9DF]",
   minimalist: "bg-[#EEEAF8] text-[#5B4A8A] dark:bg-[#22183A] dark:text-[#B8A8E0]",
 };
 

@@ -13,9 +13,16 @@ interface DistrictMultiSelectProps {
   filter: Filter;
   onChange: (filter: Filter) => void;
   className?: string;
+  mobile?: boolean;
 }
 
-export function DistrictMultiSelect({ districts, filter, onChange, className }: DistrictMultiSelectProps) {
+export function DistrictMultiSelect({
+  districts,
+  filter,
+  onChange,
+  className,
+  mobile = false,
+}: DistrictMultiSelectProps) {
   const t = useTranslations("guidedFilter");
   const tf = useTranslations("filters");
   const options = normalizeDistricts(districts, AREAS) ?? [...AREAS];
@@ -39,18 +46,24 @@ export function DistrictMultiSelect({ districts, filter, onChange, className }: 
       >
         <span
           className={cn(
-            "flex size-7 items-center justify-center rounded-full transition-colors",
-            selected.length
-              ? "bg-[var(--surface)] text-[var(--accent)]"
-              : "bg-[var(--accent-light)] text-[var(--accent)] group-hover:bg-[var(--surface)]",
+            mobile
+              ? "flex shrink-0 items-center justify-center"
+              : "flex size-7 items-center justify-center rounded-full transition-colors",
+            !mobile &&
+              (selected.length
+                ? "bg-[var(--surface)] text-[var(--accent)]"
+                : "bg-[var(--accent-light)] text-[var(--accent)] group-hover:bg-[var(--surface)]"),
           )}
         >
-          <MapPin size={14} strokeWidth={2.5} />
+          <MapPin size={15} />
         </span>
-        <span className="flex-1 truncate text-left">
+        <span className={cn("min-w-0 truncate", !mobile && "flex-1 text-left")}>
           {selected.length ? t("districtCount", { count: selected.length }) : t("allDistricts")}
         </span>
-        <ChevronDown size={14} className="transition-transform group-aria-expanded:rotate-180" />
+        <ChevronDown
+          size={14}
+          className="shrink-0 transition-transform group-aria-expanded:rotate-180"
+        />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner align="start" side="bottom" sideOffset={6} className="z-50">
@@ -87,7 +100,7 @@ export function DistrictMultiSelect({ districts, filter, onChange, className }: 
                   <label
                     key={district}
                     className={cn(
-                      "flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-[var(--accent-light)] focus-within:bg-[var(--accent-light)]",
+                      "flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-within:bg-[var(--accent-light)] hover:bg-[var(--accent-light)]",
                       checked && "text-[var(--accent)]",
                     )}
                   >
@@ -96,7 +109,9 @@ export function DistrictMultiSelect({ districts, filter, onChange, className }: 
                       checked={checked}
                       onCheckedChange={() =>
                         setDistricts(
-                          checked ? selected.filter((item) => item !== district) : [...selected, district],
+                          checked
+                            ? selected.filter((item) => item !== district)
+                            : [...selected, district],
                         )
                       }
                       className="grid size-5 shrink-0 place-items-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--accent-foreground)] shadow-[inset_0_1px_1px_rgba(69,42,15,0.08)] transition-all hover:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 data-checked:border-[var(--accent)] data-checked:bg-[var(--accent)]"
