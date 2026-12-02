@@ -1,34 +1,44 @@
 import { expect, register, test } from "./fixtures";
 
-test("desktop contribution shows pending only during same-tab navigation", async ({ page }) => {
+test("contribution keeps its nav icon and shows the prefetched destination skeleton", { tag: "@iphone" }, async ({ page, isMobile }) => {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
+  const prefetched = Promise.withResolvers<void>();
   await page.route((url) => url.pathname === "/vi/contribute" && url.searchParams.has("_rsc"), async (route) => {
-    await gate;
-    await route.continue();
+    const headers = route.request().headers();
+    if (headers["next-router-prefetch"]) {
+      const response = await route.fetch();
+      await route.fulfill({ response });
+      if (response.ok() && headers["next-router-segment-prefetch"] !== "/_tree") prefetched.resolve();
+    } else {
+      await gate;
+      await route.continue();
+    }
   });
 
   try {
     await page.goto("/vi");
-    const primary = page.getByRole("navigation", { name: "Primary" });
+    const primary = page.getByRole("navigation", { name: isMobile ? "Mobile navigation" : "Primary", exact: true });
     const contribute = primary.getByRole("link", { name: "Đóng góp", exact: true });
     await expect(page.locator("header").getByRole("link", { name: "Đăng nhập" })).toBeVisible();
     await contribute.evaluate((link: HTMLAnchorElement) => link.target = "_blank");
     const [popup] = await Promise.all([page.waitForEvent("popup"), contribute.click()]);
-    await expect(contribute.getByRole("status")).toHaveText("");
+    await expect(contribute.getByRole("status")).toHaveCount(0);
     await expect(page).toHaveURL("/vi");
     await popup.close();
     await contribute.evaluate((link: HTMLAnchorElement) => link.removeAttribute("target"));
 
-    await contribute.press("Enter");
-    await expect(contribute.getByRole("status")).toHaveText("Đang tải...");
-    await expect(contribute).not.toHaveAttribute("aria-current", "page");
-    await expect(page).toHaveURL("/vi");
+    await prefetched.promise;
+    if (isMobile) await contribute.tap();
+    else await contribute.press("Enter");
+    await expect(page).toHaveURL("/vi/contribute");
+    await expect(page.getByRole("status", { name: "Đang tải...", exact: true })).toBeVisible();
+    await expect(contribute.getByRole("status")).toHaveCount(0);
     release();
     await expect(page.getByRole("heading", { name: "Bạn muốn đóng góp theo cách nào?" })).toBeVisible();
     await expect(contribute).toHaveAttribute("aria-current", "page");
     await page.goBack();
-    await expect(contribute.getByRole("status")).toHaveText("");
+    await expect(contribute.getByRole("status")).toHaveCount(0);
   } finally {
     release();
   }

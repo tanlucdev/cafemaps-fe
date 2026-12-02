@@ -30,13 +30,13 @@ export default function MobileBottomNav({ meetupEnabled }: { meetupEnabled: bool
             <Link
               key={href}
               href={href}
-              prefetch={disablePrefetch && href !== "/" ? false : undefined}
+              prefetch={disablePrefetch && href !== "/" && href !== "/contribute" ? false : undefined}
               feedback={false}
               aria-label={label}
               aria-current={isActive ? "page" : undefined}
               className={cn("mobile-bottom-nav-item", isActive && "is-active")}
             >
-              <NavigationFeedback>{icon}</NavigationFeedback>
+              {href === "/contribute" ? icon : <NavigationFeedback>{icon}</NavigationFeedback>}
               <span>{label}</span>
             </Link>
           );

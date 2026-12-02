@@ -91,7 +91,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
                 <Link
                   key={link.href}
                   href={link.href}
-                  prefetch={disablePrefetch && !link.primary ? false : undefined}
+                  prefetch={disablePrefetch && !link.primary && link.href !== "/contribute" ? false : undefined}
                   feedback={false}
                   aria-label={link.label}
                   aria-current={isActive ? "page" : undefined}
@@ -104,7 +104,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
                         : "text-[var(--header-nav-text)] hover:bg-[var(--header-nav-hover-bg)] hover:text-[var(--header-nav-hover-text)]",
                   )}
                 >
-                  <NavigationFeedback size={14}>{icon}</NavigationFeedback>
+                  {link.href === "/contribute" ? icon : <NavigationFeedback size={14}>{icon}</NavigationFeedback>}
                   {link.label}
                 </Link>
               );
