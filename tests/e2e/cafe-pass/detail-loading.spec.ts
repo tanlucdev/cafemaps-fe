@@ -26,6 +26,34 @@ test("signed-in history updates on Back and appears before chains", async ({ pag
   );
 });
 
+test("Explore confirms a cold cafe click before RSC arrives", async ({ page }) => {
+  await page.goto("/vi");
+  await expect(page.getByRole("link", { name: new RegExp(quotaLabel(10)) })).toBeVisible();
+  const card = page.locator('a[href^="/vi/cafe/"]:visible').filter({ has: page.getByRole("heading") }).first();
+  const path = (await card.getAttribute("href"))!;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => url.pathname === path && url.searchParams.has("_rsc"), async (route) => {
+    await gate;
+    await route.continue();
+  });
+
+  try {
+    // Use the anchor without hover or focus so intent prefetch never starts.
+    await card.evaluate((anchor: HTMLAnchorElement) => anchor.click());
+    await expect(card.getByRole("status")).toHaveText("Đang tải...");
+    await expect(card.getByText("Đang tải...", { exact: true })).toBeVisible();
+    await expect(page).toHaveURL("/vi");
+    release();
+    await expect(page).toHaveURL(path);
+    await expectDetail(page);
+    await page.goBack();
+    await expect(card.getByRole("status")).toHaveText("");
+  } finally {
+    release();
+  }
+});
+
 test("mobile shows a skeleton, renders detail before the write returns, then reopens from memory", { tag: "@iphone" }, async ({ page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 390, height: 844 });
   let quotaReads = 0;
