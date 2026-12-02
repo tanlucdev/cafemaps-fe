@@ -15,7 +15,7 @@ import { Link } from "@/i18n/navigation";
 import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys";
 import { cn } from "@/lib/utils";
 import { savePlusCheckoutAfterAuth } from "@/lib/auth-client";
-import CafePlusDialogFrame, { plusPrimaryAction } from "./CafePlusDialogFrame";
+import CafePlusDialogFrame, { CafePlusStepMascot, plusPrimaryAction } from "./CafePlusDialogFrame";
 
 export default function CafePaymentDialog({
   cafeSlug,
@@ -123,9 +123,12 @@ export default function CafePaymentDialog({
   const body = (
     <div className="space-y-4">
       <header>
-        <Dialog.Title ref={paymentTitle} tabIndex={embedded ? -1 : undefined} className="text-xl leading-tight font-black tracking-tight outline-none sm:text-2xl">
-          {t(paid ? "paymentConfirmed" : hasPlus ? "plusPlanName" : showQr ? "paymentScanTitle" : creating ? "paymentCreating" : "paymentTitle")}
-        </Dialog.Title>
+        <div className="flex items-center justify-between gap-2">
+          <Dialog.Title ref={paymentTitle} tabIndex={embedded ? -1 : undefined} className="text-xl leading-tight font-black tracking-tight outline-none sm:text-2xl">
+            {t(paid ? "paymentConfirmed" : hasPlus ? "plusPlanName" : showQr ? "paymentScanTitle" : creating ? "paymentCreating" : "paymentTitle")}
+          </Dialog.Title>
+          {!creating && !checkoutFinished && <CafePlusStepMascot step={showQr ? "qr" : "offer"} />}
+        </div>
         <Dialog.Description className="mt-1.5 text-sm leading-relaxed text-[var(--foreground-muted)]">
           {t(hasPlus ? "paymentBenefit" : paid ? quotaRefreshFailed ? "paymentSyncError" : "paymentSyncing" : showQr ? order.mock ? "paymentMockNotice" : "paymentScan" : explicitCheckout || embedded ? "paymentCheckoutOffer" : "paymentOffer")}
         </Dialog.Description>
@@ -224,7 +227,7 @@ export default function CafePaymentDialog({
   return (
     <Dialog.Root open={open && !paymentConfirmationOpen} onOpenChange={handleOpenChange}>
       <Dialog.Trigger render={<Button type="button" />}>{label}</Dialog.Trigger>
-      <CafePlusDialogFrame compact>{body}</CafePlusDialogFrame>
+      <CafePlusDialogFrame>{body}</CafePlusDialogFrame>
     </Dialog.Root>
   );
 }
