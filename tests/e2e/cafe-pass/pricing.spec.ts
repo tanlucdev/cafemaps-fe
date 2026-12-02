@@ -18,6 +18,19 @@ test("shows the English USD price and bank transfer amount", async ({ page }) =>
   await expect(pass.getByText(/Pay VND\s*26,000 through your banking app/)).toBeVisible();
 });
 
+test("opens the pricing checkout only after the guest selects the Plus CTA", async ({ page }) => {
+  await page.goto("/vi/pricing");
+  const cta = page.getByRole("button", { name: "Đăng nhập để mua gói Plus" });
+  const checkout = page.getByRole("dialog");
+  await expect(cta).toBeEnabled();
+  await expect(checkout).toHaveCount(0);
+  await cta.click();
+  await expect(checkout.getByRole("link", { name: "Đăng nhập để mua gói Plus" })).toHaveAttribute("href", "/vi/login");
+  await page.keyboard.press("Escape");
+  await expect(checkout).toHaveCount(0);
+  await expect(cta).toBeFocused();
+});
+
 test("returns from pricing to the café that showed the offer", async ({ page, buyer, cafes }) => {
   expect(buyer.id).toBeTruthy();
   const path = cafePath(cafes[10]);
