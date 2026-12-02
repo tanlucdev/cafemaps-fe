@@ -20,6 +20,7 @@ const exploreLinks = [
 
 export default function Footer() {
   const t = useTranslations("footer");
+  const photoCopyright = useTranslations("photoCopyright");
   const locale = useLocale();
   const donate = useTranslations("donate");
   const { data: settings, isError } = useQuery({
@@ -176,6 +177,7 @@ export default function Footer() {
           <div className="relative border-t border-[var(--footer-divider)] px-1 pt-4 md:pr-20">
             <div className="flex flex-col gap-2 text-xs text-[var(--foreground-muted)] md:flex-row md:flex-wrap md:items-center md:justify-between">
               <p>{t("copyright", { year })}</p>
+              <FooterLink href="/ban-quyen-hinh-anh">{photoCopyright("title")}</FooterLink>
               <p className="inline-flex items-center gap-1.5 font-semibold text-[var(--footer-warm-text)]">
                 <Heart
                   size={13}

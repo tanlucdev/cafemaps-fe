@@ -59,6 +59,28 @@
       "other": "Other"
     }
   },
+  "photoCopyright": {
+    "title": "Photo copyright",
+    "intro": "Cafe Maps collects café photos from several sources. Some images may have been published without the rights holder’s permission. If you find your photo used without permission, please contact us so we can review it.",
+    "requestLink": "Report unauthorized photo use",
+    "followUp": {
+      "title": "After you send your request",
+      "body": "We’ll review the details to identify the photo and consider removing it or correcting the credit. You can leave an email address so we can reach you if we need more details."
+    },
+    "contributions": {
+      "title": "Permission to use photos",
+      "body": "Giving credit does not replace permission. When contributing or reposting a photo from Cafe Maps, use a photo you took or get permission from the rights holder."
+    },
+    "requestTitle": "Request a removal or credit correction",
+    "requestIntro": "If Cafe Maps used your photo without permission or credited it incorrectly, send us the details below so we can review your request.",
+    "requestPhoto": "The café listing link and where the photo appears or what it shows.",
+    "requestSource": "The photographer or source, with a link to the original post if available.",
+    "requestAction": "What you’d like Cafe Maps to correct or remove.",
+    "message": "Your request",
+    "submit": "Send request",
+    "success": "Cafe Maps has received your request.",
+    "again": "Send another request"
+  },
   "metadata": {
     "home": {
       "title": "Cafe Maps — Discover cafés in Ho Chi Minh City",
