@@ -1,6 +1,8 @@
 import { expect, register, test } from "./fixtures";
 
-test("contribution keeps its nav icon and shows the prefetched destination skeleton", { tag: "@iphone" }, async ({ page, isMobile }) => {
+const mobileNav = "Điều hướng di động";
+
+test("contribution opens from More and shows the prefetched destination skeleton", { tag: "@iphone" }, async ({ page, isMobile }) => {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
   const prefetched = Promise.withResolvers<void>();
@@ -18,9 +20,11 @@ test("contribution keeps its nav icon and shows the prefetched destination skele
 
   try {
     await page.goto("/vi");
-    const primary = page.getByRole("navigation", { name: isMobile ? "Mobile navigation" : "Primary", exact: true });
-    const contribute = primary.getByRole("link", { name: "Đóng góp", exact: true });
+    const primary = page.getByRole("navigation", { name: isMobile ? mobileNav : "Primary", exact: true });
+    const more = primary.getByRole("button", { name: "Thêm" });
+    const contribute = page.getByRole("dialog", { name: "Thêm" }).getByRole("link", { name: "Đóng góp quán", exact: true });
     await expect(page.locator("header").getByRole("link", { name: "Đăng nhập" })).toBeVisible();
+    await more.click();
     await contribute.evaluate((link: HTMLAnchorElement) => link.target = "_blank");
     const [popup] = await Promise.all([page.waitForEvent("popup"), contribute.click()]);
     await expect(contribute.getByRole("status")).toHaveCount(0);
@@ -36,7 +40,9 @@ test("contribution keeps its nav icon and shows the prefetched destination skele
     await expect(contribute.getByRole("status")).toHaveCount(0);
     release();
     await expect(page.getByRole("heading", { name: "Bạn muốn đóng góp theo cách nào?" })).toBeVisible();
+    await more.click();
     await expect(contribute).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Escape");
     await page.goBack();
     await expect(contribute.getByRole("status")).toHaveCount(0);
   } finally {
@@ -54,10 +60,11 @@ test("cold contribution shows a skeleton before URL commit without prefetch", { 
 
   try {
     await page.goto("/vi");
-    const nav = page.getByRole("navigation", { name: isMobile ? "Mobile navigation" : "Primary", exact: true });
-    const contribute = nav.getByRole("link", { name: "Đóng góp", exact: true });
+    const nav = page.getByRole("navigation", { name: isMobile ? mobileNav : "Primary", exact: true });
+    const contribute = page.getByRole("dialog", { name: "Thêm" }).getByRole("link", { name: "Đóng góp quán", exact: true });
     const skeleton = page.getByRole("status", { name: "Đang tải...", exact: true });
     await expect(page.locator("header").getByRole("link", { name: "Đăng nhập" })).toBeVisible();
+    await nav.getByRole("button", { name: "Thêm" }).click();
 
     await contribute.evaluate((link: HTMLAnchorElement) => link.click());
     await expect(skeleton).toBeVisible();
@@ -77,7 +84,7 @@ test("cold contribution shows a skeleton before URL commit without prefetch", { 
   }
 });
 
-test("profile opens from the account menu or mobile tab without losing pending feedback", { tag: "@iphone" }, async ({ page, isMobile }) => {
+test("profile opens from the account menu or mobile More without losing pending feedback", { tag: "@iphone" }, async ({ page, isMobile }) => {
   await register(page.request);
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
@@ -90,8 +97,9 @@ test("profile opens from the account menu or mobile tab without losing pending f
     await page.goto("/vi");
     const menu = page.getByRole("button", { name: "Tài khoản" });
     await expect(menu).toBeVisible();
-    if (!isMobile) await menu.click();
-    const area = isMobile ? page.getByRole("navigation", { name: "Mobile navigation" }) : page.locator("header");
+    const trigger = isMobile ? page.getByRole("navigation", { name: mobileNav }).getByRole("button", { name: "Thêm" }) : menu;
+    await trigger.click();
+    const area = isMobile ? page.getByRole("dialog", { name: "Thêm" }) : page.locator("header");
     const profile = area.getByRole("link", { name: "Cá nhân", exact: true });
     if (isMobile) await profile.tap();
     else await profile.click();
@@ -100,9 +108,9 @@ test("profile opens from the account menu or mobile tab without losing pending f
     release();
     await expect(page).toHaveURL("/vi/profile");
     await expect(page.getByRole("button", { name: "Sửa hồ sơ" })).toBeVisible();
-    if (!isMobile) await expect(profile).toBeHidden();
+    await expect(profile).toBeHidden();
     await page.goBack();
-    if (!isMobile) await menu.click();
+    await trigger.click();
     await expect(profile.getByRole("status")).toHaveText("");
   } finally {
     release();
