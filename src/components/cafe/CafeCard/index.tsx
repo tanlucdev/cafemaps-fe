@@ -1,5 +1,4 @@
 "use client";
-
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { MapPin, Navigation, Star } from "lucide-react";
@@ -16,7 +15,6 @@ import { cn, formatPrice } from "@/lib/utils";
 import { coverObjectPosition } from "@/lib/cover-image";
 import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { ratingFor, type CafeCardProps } from "@/components/cafe/shared";
-
 export default function CafeCard({
   cafe,
   locale,
@@ -32,13 +30,11 @@ export default function CafeCard({
   const isSlide = animationType === "slide";
   const reduceMotion = usePrefersReducedMotion();
   const isCinematic = variant === "cinematic";
-
   function saveReturnUrl() {
     if (typeof window !== "undefined") {
       sessionStorage.setItem(AUTH_STORAGE_KEYS.returnUrl, window.location.href);
     }
   }
-
   const href = `/cafe/${cafe.slug}`;
   const price = formatPrice(cafe.priceMin, cafe.priceMax, locale);
   const openStatus = getCafeOpenStatus(cafe.openingTime, cafe.closingTime);
@@ -71,7 +67,6 @@ export default function CafeCard({
       {rating}
     </span>
   );
-
   return (
     <motion.article
       initial={animationType === "fade" || reduceMotion ? false : revealInitial}
@@ -130,7 +125,6 @@ export default function CafeCard({
               )}
             />
           )}
-
           {/* Gradient overlay for bottom info */}
           <div
             className="pointer-events-none absolute inset-0 bg-linear-to-t from-[rgba(15,8,2,0.55)] via-[rgba(15,8,2,0.1)] to-transparent"
@@ -139,7 +133,6 @@ export default function CafeCard({
                 "linear-gradient(to top, rgba(15,8,2,0.55) 0%, rgba(15,8,2,0.1) 42%, transparent 65%)",
             }}
           />
-
           {cafe.oneLiner && (
             <div
               className={cn(
@@ -156,27 +149,39 @@ export default function CafeCard({
               </p>
             </div>
           )}
-
           {/* Price — top left */}
           {price && (
             <span className="absolute top-2.5 left-2.5 z-10 rounded-full bg-[rgba(18,10,2,0.68)] px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md">
               {price}
             </span>
           )}
-
-          {mobileCompact && mobileImageMeta && (
-            <span className="absolute bottom-2.5 left-2.5 z-10 inline-flex max-w-[calc(100%-1.25rem)] items-center gap-1 rounded-full bg-[rgba(18,10,2,0.68)] px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md md:hidden">
-              {mobileDistanceText ? (
-                <Navigation size={11} className="shrink-0 text-[#F0A830]" />
-              ) : (
-                <MapPin size={11} className="shrink-0 text-[#F0A830]" />
+          {mobileCompact && (mobileImageMeta || openStatus !== null) && (
+            <div className="absolute right-2 bottom-2 left-2 z-10 flex items-center gap-1 text-[10px] leading-4 font-bold text-white md:hidden">
+              {mobileImageMeta && (
+                <span className="flex min-w-0 items-center gap-0.5 rounded-full bg-[rgba(18,10,2,0.88)] px-1 py-1">
+                  {mobileDistanceText ? (
+                    <Navigation size={11} className="shrink-0 text-[#F0A830]" />
+                  ) : (
+                    <MapPin size={11} className="shrink-0 text-[#F0A830]" />
+                  )}
+                  <span className="truncate">{mobileImageMeta}</span>
+                </span>
               )}
-              <span className="truncate">{mobileImageMeta}</span>
-            </span>
+              {openStatus !== null && (
+                <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-[rgba(18,10,2,0.88)] px-1 py-1 whitespace-nowrap">
+                  <span
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      openStatus ? "bg-[#5ee393]" : "bg-[#e4b5a3]",
+                    )}
+                  />
+                  {openStatus ? tCafe("openNow") : tCafe("closedNow")}
+                </span>
+              )}
+            </div>
           )}
         </div>
       </IntentPrefetchLink>
-
       {/* Save button — top right, overlaid on image */}
       <SaveButton
         cafeId={cafe.id}
@@ -201,7 +206,7 @@ export default function CafeCard({
         <div
           className={cn(
             "flex flex-col gap-2",
-            mobileCompact ? "px-2.5 pt-2.5 pb-4 sm:px-3 sm:pt-3 sm:pb-4 md:p-4" : "p-4",
+            mobileCompact ? "gap-1 px-2.5 pt-2.5 pb-3 sm:px-3 sm:pt-3 md:gap-2 md:p-4" : "p-4",
           )}
         >
           {/* Name + rating */}
@@ -214,7 +219,7 @@ export default function CafeCard({
             <h3
               className={cn(
                 mobileCompact
-                  ? "line-clamp-2 h-10 text-[13px] leading-snug font-bold sm:text-[14px] md:line-clamp-1 md:h-auto"
+                  ? "line-clamp-2 h-9 text-[13px] leading-snug font-bold sm:text-[14px] md:line-clamp-1 md:h-auto"
                   : "line-clamp-1 text-[14px] leading-snug font-bold",
                 isCinematic ? "text-[#fff7e8]" : "text-[#1C1209] dark:text-[#FFE3D3]",
               )}
@@ -230,15 +235,13 @@ export default function CafeCard({
           <div
             className={cn(
               "flex min-w-0 items-center gap-1.5 text-xs",
-              mobileCompact && "h-5 text-[11px] md:h-auto md:text-xs",
+              mobileCompact && "hidden md:flex",
             )}
           >
-            {mobileCompact && <span className="inline-flex md:hidden">{ratingBadge}</span>}
             {openStatus !== null && (
               <span
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1 font-semibold",
-                  mobileCompact && "ml-auto md:ml-0",
                   openStatus ? "text-[var(--status-open)]" : "text-[var(--status-closed)]",
                 )}
               >
@@ -274,7 +277,12 @@ export default function CafeCard({
             )}
           </div>
 
-          <CafeCardStats cafe={cafe} locale={locale} mobileCompact={mobileCompact} isCinematic={isCinematic} />
+          <CafeCardStats
+            cafe={cafe}
+            locale={locale}
+            mobileCompact={mobileCompact}
+            isCinematic={isCinematic}
+          />
         </div>
       </IntentPrefetchLink>
 

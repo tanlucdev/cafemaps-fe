@@ -5,7 +5,7 @@ import { ArrowRight, Heart, Images } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type RefObject } from "react";
 import { Button, buttonVariants } from "@/components/ui/Button";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { savePlusCheckoutAfterAuth } from "@/lib/auth-client";
 import CafePaymentDialog from "./CafePaymentDialog";
 import CafePlusDialogFrame, { plusPrimaryAction } from "./CafePlusDialogFrame";
@@ -23,6 +23,7 @@ export default function CafeQuotaNotice({ open, suspended, hasPass, notice, isSi
   onPaid: () => void;
 }) {
   const locale = useLocale();
+  const pathname = usePathname();
   const t = useTranslations("cafe");
   const [paying, setPaying] = useState(false);
   const returnUrl = `/${locale}/cafe/${encodeURIComponent(notice.slug)}?checkout=pass`;
@@ -69,10 +70,7 @@ export default function CafeQuotaNotice({ open, suspended, hasPass, notice, isSi
               <Link
                 href={{ pathname: "/login", query: { returnUrl } }}
                 prefetch={false}
-                onNavigate={() => {
-                  savePlusCheckoutAfterAuth(notice.slug, returnUrl);
-                  close();
-                }}
+                onNavigate={() => savePlusCheckoutAfterAuth(notice.slug, returnUrl)}
                 className={buttonVariants({ variant: "ghost", className: actionClass })}
               >
                 {t("paymentSignIn")}
@@ -86,7 +84,7 @@ export default function CafeQuotaNotice({ open, suspended, hasPass, notice, isSi
               <Link
                 href={{ pathname: "/pricing", query: { cafe: notice.slug }, hash: "pass-plan" }}
                 prefetch={false}
-                onNavigate={close}
+                onNavigate={pathname === "/pricing" ? close : undefined}
                 className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               >
                 {t("detailNoticeSeePass")}

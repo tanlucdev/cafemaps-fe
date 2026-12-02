@@ -376,6 +376,12 @@ button:disabled {
   -webkit-tap-highlight-color: transparent;
 }
 
+a:has(> output[data-route-pending="outline"]) {
+  cursor: progress;
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+
 .mobile-bottom-nav-item::before {
   content: "";
   position: absolute;

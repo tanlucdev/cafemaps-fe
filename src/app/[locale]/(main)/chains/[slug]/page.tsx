@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { getChainBySlug } from "@/apis/chains";
 import { ApiError } from "@/apis/http";
 import { getCafesWithMeta } from "@/apis/cafes";
 import CafeGrid from "@/components/cafe/CafeGrid";
 import { AUTH_COOKIE_KEYS } from "@/constants/auth-keys";
+import ChainLoading from "./loading";
 import { createLocalizedMetadata } from "@/lib/metadata";
 
 export const revalidate = 300;
@@ -38,13 +39,16 @@ export async function generateMetadata({
   });
 }
 
-export default async function ChainDetailPage({
-  params,
-  searchParams,
-}: {
+type ChainPageProps = {
   params: Promise<{ locale: string; slug: string }>;
   searchParams: Promise<{ page?: string; districts?: string }>;
-}) {
+};
+
+export default function ChainDetailPage(props: ChainPageProps) {
+  return <Suspense fallback={<ChainLoading />}><ChainDetail {...props} /></Suspense>;
+}
+
+async function ChainDetail({ params, searchParams }: ChainPageProps) {
   const { locale, slug } = await params;
   const query = await searchParams;
   const page = Math.max(1, Number(query.page) || 1);
@@ -68,14 +72,14 @@ export default async function ChainDetailPage({
   const pageHref = (target: number) => {
     const params = new URLSearchParams({ page: String(target) });
     if (query.districts) params.set("districts", query.districts);
-    const returnUrl = `/${locale}/chains/${encodeURIComponent(chain.slug)}?${params}`;
+    const href = `/chains/${encodeURIComponent(chain.slug)}?${params}`;
     return target > maxAccessiblePage
-      ? `/${locale}/login?${new URLSearchParams({ returnUrl })}`
-      : returnUrl;
+      ? `/login?${new URLSearchParams({ returnUrl: `/${locale}${href}` })}`
+      : href;
   };
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl px-4 pt-24 pb-20 sm:px-6 lg:px-10">
-      <Link href={`/${locale}/chains`} className="text-sm font-bold text-[var(--accent)]">
+      <Link href="/chains" className="text-sm font-bold text-[var(--accent)]">
         ← {t("allChains")}
       </Link>
       <header className="mt-8 mb-8 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6">
@@ -92,7 +96,7 @@ export default async function ChainDetailPage({
           {chain.districts.map((district) => (
             <Link
               key={district}
-              href={`/${locale}/chains/${slug}?districts=${encodeURIComponent(district)}`}
+              href={`/chains/${slug}?districts=${encodeURIComponent(district)}`}
               className="rounded-full border border-[var(--border)] px-3 py-1 text-sm font-bold"
             >
               {district}

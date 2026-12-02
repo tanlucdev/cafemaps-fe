@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "next-intl";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -20,32 +20,26 @@ interface LocaleSwitcherProps {
 export default function LocaleSwitcher({ className, align = "right" }: LocaleSwitcherProps) {
   const locale = useLocale();
   const pathname = usePathname();
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [openLocale, setOpenLocale] = useState<string | null>(null);
+  const open = openLocale === locale;
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
+        setOpenLocale(null);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function switchLocale(next: string) {
-    setOpen(false);
-    if (next === locale) return;
-    router.replace(pathname, { locale: next });
-  }
-
   const current = LOCALES.find((l) => l.code === locale) ?? LOCALES[0];
 
   return (
     <div ref={ref} className={cn("relative", className)}>
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpenLocale(open ? null : locale)}
         className={cn(
           "flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 transition-colors",
           "text-[var(--foreground-muted)] hover:bg-(--background-secondary) hover:text-[var(--foreground)]",
@@ -77,29 +71,28 @@ export default function LocaleSwitcher({ className, align = "right" }: LocaleSwi
           )}
         >
           <div className="p-1.5">
-            {LOCALES.map((l) => (
-              <button
-                key={l.code}
-                onClick={() => switchLocale(l.code)}
-                className={cn(
-                  "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
-                  l.code === locale
-                    ? "bg-[rgba(201,135,12,0.12)] font-semibold text-[#C9870C] dark:bg-[rgba(240,168,48,0.12)] dark:text-[#F0A830]"
-                    : "hover:text-foreground text-(--foreground-muted) hover:bg-(--background-secondary)",
-                )}
-              >
+            {LOCALES.map((l) => {
+              const row = "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors";
+              const label = <>
                 <ReactCountryFlag
                   countryCode={l.countryCode}
-                  aria-label={l.label}
+                  aria-hidden="true"
                   style={{ width: "1.2rem", height: "1.2rem" }}
                   svg
                 />
                 <span>{l.label}</span>
-                {l.code === locale && (
+              </>;
+              return l.code === locale ? (
+                <button key={l.code} type="button" onClick={() => setOpenLocale(null)} className={cn(row, "bg-[rgba(201,135,12,0.12)] font-semibold text-[#C9870C] dark:bg-[rgba(240,168,48,0.12)] dark:text-[#F0A830]")}>
+                  {label}
                   <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#C9870C] dark:bg-[#F0A830]" />
-                )}
-              </button>
-            ))}
+                </button>
+              ) : (
+                <Link key={l.code} href={pathname} locale={l.code} replace aria-label={l.label} className={cn(row, "hover:text-foreground text-(--foreground-muted) hover:bg-(--background-secondary)")}>
+                  {label}
+                </Link>
+              );
+            })}
           </div>
         </div>
       )}

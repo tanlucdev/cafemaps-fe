@@ -53,6 +53,7 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [confirmations, setConfirmations] = useState<{ scope: string; orders: number[] }>();
   const noticeTrigger = useRef<HTMLElement>(null);
+  useEffect(() => { setNoticeOpen(false); }, [pathname]);
   const { user, isAuthPending } = auth;
   const queryClient = useQueryClient();
   const [session, setSession] = useState<{ token: string | null; revision: number }>({ token: null, revision: 0 });

@@ -1,11 +1,11 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import type { Chain } from "@/types/cafe";
 
 export default function ChainCard({ chain, locale }: { chain: Chain; locale: string }) {
   return (
     <Link
-      href={`/${locale}/chains/${chain.slug}`}
+      href={`/chains/${chain.slug}`}
       className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition hover:-translate-y-1 hover:shadow-[var(--shadow-md)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
     >
       <div className="relative aspect-[16/10] overflow-hidden bg-[linear-gradient(135deg,#3d2415,#d39a58)]">

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
 import { BadgeCheck, Bookmark, CalendarDays, PenLine, Compass, LogIn, LockKeyhole, Sparkles, Ticket, User } from "lucide-react";
 import LocaleSwitcher from "@/components/ui/LocaleSwitcher";
+import NavigationFeedback from "@/components/layout/NavigationFeedback";
+import { ContributePendingSignal } from "@/components/providers/ContributeNavigation";
 import UserMenu from "@/components/layout/UserMenu";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
@@ -14,17 +15,12 @@ import { ThemeToggle } from "@/components/providers/ThemeProvider";
 export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
-  const [pendingPathname, setPendingPathname] = useState<string | null>(null);
   const { quota, user, isAuthPending, isLoggedIn } = useCafeDetailQuota();
   const quotaLabel = quota?.status === "limited"
     ? t("detailQuotaRemaining", { remaining: quota.remaining, limit: quota.limit })
     : quota?.status === "unlimited"
       ? t("detailQuotaUnlimited")
       : t("detailQuotaLogin");
-
-  useEffect(() => {
-    setPendingPathname(null);
-  }, [pathname]);
 
   const navLinks = [
     { href: "/", label: t("explore"), icon: Compass, primary: true },
@@ -35,7 +31,6 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
     { href: "/contribute", label: t("contribute"), icon: PenLine },
   ];
   const disablePrefetch = pathname === "/quiz";
-  const activePathname = pendingPathname ?? pathname;
   return (
     <header
       className={cn(
@@ -89,15 +84,17 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
 
           <nav className="ml-2 hidden flex-1 items-center gap-1 md:flex" aria-label="Primary">
             {navLinks.map((link) => {
-              const isActive = activePathname === link.href ||
-                (link.href === "/coffee-meetups" && activePathname.startsWith("/coffee-meetups/"));
+              const isActive = pathname === link.href ||
+                (link.href === "/coffee-meetups" && pathname.startsWith("/coffee-meetups/"));
               const Icon = link.icon;
+              const icon = <Icon size={14} strokeWidth={isActive || link.primary ? 2.2 : 1.7} aria-hidden />;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  prefetch={disablePrefetch && !link.primary ? false : undefined}
-                  onClick={() => setPendingPathname(link.href)}
+                  prefetch={disablePrefetch && !link.primary && link.href !== "/contribute" ? false : undefined}
+                  feedback={false}
+                  aria-label={link.label}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "relative inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
@@ -108,7 +105,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
                         : "text-[var(--header-nav-text)] hover:bg-[var(--header-nav-hover-bg)] hover:text-[var(--header-nav-hover-text)]",
                   )}
                 >
-                  <Icon size={14} strokeWidth={isActive || link.primary ? 2.2 : 1.7} />
+                  {link.href === "/contribute" ? <>{icon}<ContributePendingSignal /></> : <NavigationFeedback size={14}>{icon}</NavigationFeedback>}
                   {link.label}
                 </Link>
               );
@@ -153,19 +150,21 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
 
             <div className="ml-0.5 flex items-center">
               {user ? (
-                <UserMenu user={user} />
+                <UserMenu key={pathname} user={user} />
               ) : isLoggedIn || isAuthPending ? (
                 <Link
                   href="/profile"
+                  feedback={false}
                   prefetch={disablePrefetch ? false : undefined}
                   className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--accent-light)] text-[var(--accent)] transition-all duration-150 hover:bg-[var(--header-locale-hover-bg)] focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
                   aria-label={t("profile")}
                 >
-                  <User size={15} aria-hidden />
+                  <NavigationFeedback size={15}><User size={15} aria-hidden /></NavigationFeedback>
                 </Link>
               ) : (
                 <Link
                   href="/login"
+                  feedback={false}
                   prefetch={disablePrefetch ? false : undefined}
                   className={cn(
                     "inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-black transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent sm:px-3 md:px-4 md:text-sm",
@@ -173,7 +172,7 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
                   )}
                   aria-label={t("login")}
                 >
-                  <LogIn size={14} className="md:hidden" />
+                  <NavigationFeedback size={14}><LogIn size={14} aria-hidden /></NavigationFeedback>
                   <span className="hidden sm:inline">{t("login")}</span>
                 </Link>
               )}

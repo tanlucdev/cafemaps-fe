@@ -4,6 +4,8 @@ import type { ComponentProps } from "react";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
+import NavigationFeedback from "@/components/layout/NavigationFeedback";
+import { cn } from "@/lib/utils";
 
 type Props = Omit<ComponentProps<typeof Link>, "prefetch"> & {
   cafe: { id: string; slug: string };
@@ -11,6 +13,8 @@ type Props = Omit<ComponentProps<typeof Link>, "prefetch"> & {
 
 export default function IntentPrefetchLink({
   cafe,
+  children,
+  className,
   onClick,
   onFocus,
   onMouseEnter,
@@ -27,6 +31,8 @@ export default function IntentPrefetchLink({
   return (
     <Link
       {...props}
+      className={cn(className, !blocked && "relative")}
+      feedback={false}
       prefetch={!blocked && prefetch ? null : false}
       aria-haspopup={blocked ? "dialog" : props["aria-haspopup"]}
       onClick={(event) => {
@@ -49,6 +55,9 @@ export default function IntentPrefetchLink({
         warm();
         onTouchStart?.(event);
       }}
-    />
+    >
+      {children}
+      {!blocked && <NavigationFeedback overlay />}
+    </Link>
   );
 }
