@@ -56,7 +56,7 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
   useEffect(() => { setNoticeOpen(false); }, [pathname]);
   const { user, isAuthPending } = auth;
   const queryClient = useQueryClient();
-  const [session, setSession] = useState<{ token: string | null; revision: number }>({ token: null, revision: 0 });
+  const [session, setSession] = useState<{ token: string | null; revision: number; ready: boolean }>({ token: null, revision: 0, ready: false });
   const [now, setNow] = useState(Date.now);
   const [pending, setPending] = useState<ReadonlyMap<string, string>>(() => new Map());
   const writes = useRef(new Map<string, Promise<CafeOpenResult>>());
@@ -88,7 +88,7 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const sync = () => {
       const token = localStorage.getItem(AUTH_STORAGE_KEYS.accessToken);
-      setSession((current) => current.token === token ? current : { token, revision: current.revision + 1 });
+      setSession((current) => current.ready && current.token === token ? current : { token, revision: current.revision + 1, ready: true });
     };
     sync();
     window.addEventListener("cafe-auth-change", sync);
@@ -106,14 +106,13 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
     retry: false,
     refetchOnWindowFocus: false,
   }), [scope]);
-  const passExpiry = user?.detailPassExpiresAt;
-  const hasPass = Boolean(!isAuthPending && passExpiry && Date.parse(passExpiry) > now);
+  const sessionReady = session.ready && (typeof window === "undefined" ||
+    (localStorage.getItem(AUTH_STORAGE_KEYS.accessToken) === session.token && getAuthUser()?.id === userId));
   const { data, isError: quotaRefreshFailed } = useQuery({
-    ...options(), enabled: !isAuthPending && !hasPass, staleTime: 30_000, refetchOnWindowFocus: true,
+    ...options(), enabled: !isAuthPending && sessionReady, staleTime: 30_000, refetchOnWindowFocus: true,
   });
-  const current = isAuthPending ? undefined : hasPass
-    ? { status: "unlimited" as const, expiresAt: passExpiry! }
-    : data;
+  const current = isAuthPending || !sessionReady ? undefined : data;
+  const hasPass = current?.status === "unlimited" && Date.parse(current.expiresAt) > now;
   const expires = current && Date.parse(current.status === "unlimited" ? current.expiresAt : current.resetAt);
   const quota = expires && expires > now ? current : undefined;
 

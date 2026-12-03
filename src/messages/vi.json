@@ -16,6 +16,8 @@
     "detailQuotaRemaining": "Còn {remaining}/{limit} lượt mở quán mới tháng này",
     "detailQuotaUnlimited": "Mở chi tiết không giới hạn",
     "detailQuotaUnlimitedShort": "Không giới hạn",
+    "detailQuotaLoading": "Đang tải lượt xem",
+    "detailQuotaError": "Không tải được lượt xem. Xem bảng giá",
     "detailQuotaLogin": "Đăng nhập để xem chi tiết",
     "meetups": "Kèo cà phê",
     "explore": "Khám phá",

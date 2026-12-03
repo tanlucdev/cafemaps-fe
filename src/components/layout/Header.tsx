@@ -3,7 +3,7 @@
 import { Link, usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
-import { BadgeCheck, Bookmark, Compass, LogIn, LockKeyhole, Sparkles, Ticket, User } from "lucide-react";
+import { BadgeCheck, Bookmark, Compass, LogIn, Sparkles, Ticket, User } from "lucide-react";
 import LocaleSwitcher from "@/components/ui/LocaleSwitcher";
 import NavigationFeedback from "@/components/layout/NavigationFeedback";
 import MoreNavigation from "@/components/layout/MoreNavigation";
@@ -15,12 +15,19 @@ import { ThemeToggle } from "@/components/providers/ThemeProvider";
 export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
-  const { quota, user, isAuthPending, isLoggedIn } = useCafeDetailQuota();
+  const { quota, quotaRefreshFailed, user, isAuthPending, isLoggedIn } = useCafeDetailQuota();
   const quotaLabel = quota?.status === "limited"
     ? t("detailQuotaRemaining", { remaining: quota.remaining, limit: quota.limit })
     : quota?.status === "unlimited"
       ? t("detailQuotaUnlimited")
       : t("detailQuotaLogin");
+
+  const quotaLinkLabel = !quota
+    ? t(quotaRefreshFailed ? "detailQuotaError" : "detailQuotaLoading")
+    : quota.status === "measure" ? t("pricing") : t("detailQuotaPricing", { quota: quotaLabel });
+  const quotaTitle = quota?.status === "unlimited"
+    ? t("detailQuotaUnlimitedShort")
+    : quota?.status === "limited" || quota?.status === "login-required" ? quotaLabel : quotaLinkLabel;
 
   const navLinks = [
     { href: "/", label: t("explore"), icon: Compass, primary: true },
@@ -118,22 +125,18 @@ export default function Header({ meetupEnabled }: { meetupEnabled: boolean }) {
             <Link
               href="/pricing#pass-plan"
               prefetch={false}
-              aria-label={!quota || quota.status === "measure" ? t("pricing") : t("detailQuotaPricing", { quota: quotaLabel })}
-              title={!quota || quota.status === "measure" ? t("pricing") : quota.status === "unlimited" ? t("detailQuotaUnlimitedShort") : quotaLabel}
-              className="inline-flex h-8 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-xs font-bold tabular-nums text-[var(--header-locale-text)] outline-none hover:bg-[var(--header-locale-hover-bg)] focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] min-[390px]:px-2"
+              aria-label={quotaLinkLabel}
+              title={quotaTitle}
+              className="inline-flex h-8 w-14 shrink-0 items-center justify-center gap-1 rounded-full px-1 text-xs font-bold tabular-nums text-[var(--header-locale-text)] outline-none hover:bg-[var(--header-locale-hover-bg)] focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)]"
             >
-              {quota?.status === "login-required" ? (
-                <LockKeyhole size={13} aria-hidden />
-              ) : quota?.status === "unlimited" ? (
+              {quota?.status === "unlimited" ? (
                 <BadgeCheck size={18} aria-hidden />
               ) : (
                 <>
-                  <Ticket size={13} aria-hidden />
-                  <span aria-hidden>
-                    {quota?.status === "limited"
-                      ? `${quota.remaining}/${quota.limit}`
-                      : quota?.status === "measure" && t("pricing")}
-                  </span>
+                  <Ticket size={13} className="shrink-0" aria-hidden />
+                  {quota?.status === "limited" && (
+                    <span aria-hidden>{quota.remaining}/{quota.limit}</span>
+                  )}
                 </>
               )}
             </Link>
