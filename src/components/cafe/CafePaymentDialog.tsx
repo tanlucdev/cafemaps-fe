@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -14,7 +14,7 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
 import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys";
 import { cn } from "@/lib/utils";
-import { savePlusCheckoutAfterAuth } from "@/lib/auth-client";
+import { saveAuthReturnUrl, savePlusCheckoutAfterAuth } from "@/lib/auth-client";
 import CafePlusDialogFrame, { CafePlusStepMascot, plusPrimaryAction } from "./CafePlusDialogFrame";
 
 export default function CafePaymentDialog({
@@ -23,18 +23,24 @@ export default function CafePaymentDialog({
   explicitCheckout = false,
   embedded = false,
   onComparePlans,
+  initiallyOpen = true,
+  triggerClassName,
+  triggerSuffix,
 }: {
-  cafeSlug: string;
+  cafeSlug?: string;
   requiresLogin: boolean;
   explicitCheckout?: boolean;
   embedded?: boolean;
   onComparePlans?: () => void;
+  initiallyOpen?: boolean;
+  triggerClassName?: string;
+  triggerSuffix?: ReactNode;
 }) {
   const t = useTranslations("cafe");
   const format = useFormatter();
   const locale = useLocale();
-  const { payment, quota, quotaRefreshFailed, paymentConfirmationOpen, trackCheckout, refreshPass } = useCafeDetailQuota();
-  const [open, setOpen] = useState(true);
+  const { isAuthPending, payment, quota, quotaRefreshFailed, paymentConfirmationOpen, trackCheckout, refreshPass } = useCafeDetailQuota();
+  const [open, setOpen] = useState(initiallyOpen);
   const [now, setNow] = useState(0);
   const checkout = useMutation({
     mutationFn: () => startCafeCheckout(locale),
@@ -98,7 +104,9 @@ export default function CafePaymentDialog({
   const amount = showUsd ? `$${displayUsd}` : bankAmount;
   const label = requiresLogin ? t("paymentSignIn") :
     bankAmount ? t("paymentPayAmount", { amount: bankAmount }) : t("paymentStart");
-  const returnUrl = `/${locale}/cafe/${encodeURIComponent(cafeSlug)}?checkout=pass`;
+  const returnUrl = cafeSlug
+    ? `/${locale}/cafe/${encodeURIComponent(cafeSlug)}?checkout=pass`
+    : undefined;
   const pricingHref = {
     pathname: "/pricing",
     query: { cafe: cafeSlug },
@@ -130,7 +138,7 @@ export default function CafePaymentDialog({
           {!creating && !checkoutFinished && <CafePlusStepMascot step={showQr ? "qr" : "offer"} />}
         </div>
         <Dialog.Description className="mt-1.5 text-sm leading-relaxed text-[var(--foreground-muted)]">
-          {t(hasPlus ? "paymentBenefit" : paid ? quotaRefreshFailed ? "paymentSyncError" : "paymentSyncing" : showQr ? order.mock ? "paymentMockNotice" : "paymentScan" : explicitCheckout || embedded ? "paymentCheckoutOffer" : "paymentOffer")}
+          {t(hasPlus ? "paymentBenefit" : paid ? quotaRefreshFailed ? "paymentSyncError" : "paymentSyncing" : showQr ? order.mock ? "paymentMockNotice" : "paymentScan" : explicitCheckout || embedded || !cafeSlug ? "paymentCheckoutOffer" : "paymentOffer")}
         </Dialog.Description>
         {amount && <p className="mt-2 text-sm font-bold tabular-nums">{t("paymentPricePeriod", { amount })}</p>}
         {showUsd && <p className="mt-1 text-sm text-[var(--foreground-muted)]">{t("paymentBankAmount", { amount: bankAmount })}</p>}
@@ -187,9 +195,9 @@ export default function CafePaymentDialog({
           {t("detailRetry")}
         </Button> : requiresLogin ? (
           <Link
-            href={{ pathname: "/login", query: { returnUrl } }}
+            href={returnUrl ? { pathname: "/login", query: { returnUrl } } : "/login"}
             className={cn(buttonVariants({ variant: "ghost" }), plusPrimaryAction)}
-            onNavigate={() => savePlusCheckoutAfterAuth(cafeSlug, returnUrl)}
+            onNavigate={cafeSlug && returnUrl ? () => savePlusCheckoutAfterAuth(cafeSlug, returnUrl) : saveAuthReturnUrl}
           >
             {label}
           </Link>
@@ -214,7 +222,7 @@ export default function CafePaymentDialog({
           </Button>
         )}
       </div>
-      {!checkoutFinished && !showQr && !creating && (
+      {cafeSlug && !checkoutFinished && !showQr && !creating && (
         <Link href={pricingHref} prefetch={false} onNavigate={onComparePlans} className="block w-fit rounded-sm text-sm font-semibold text-[var(--foreground)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]">
           {t("paymentComparePlans")}
         </Link>
@@ -226,7 +234,9 @@ export default function CafePaymentDialog({
 
   return (
     <Dialog.Root open={open && !paymentConfirmationOpen} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger render={<Button type="button" />}>{label}</Dialog.Trigger>
+      <Dialog.Trigger render={<Button type="button" className={triggerClassName} disabled={!cafeSlug && isAuthPending} />}>
+        <span>{label}</span>{triggerSuffix}
+      </Dialog.Trigger>
       <CafePlusDialogFrame>{body}</CafePlusDialogFrame>
     </Dialog.Root>
   );

@@ -270,6 +270,7 @@
     "paymentSuccessContinue": "Continue",
     "paymentSyncing": "Updating your Plus access…",
     "paymentSyncError": "Could not update your Plus access. Please try again.",
+    "paymentActivePricing": "Your Plus plan is active.",
     "paymentExpired": "This QR code has expired. Create a new one to continue.",
     "paymentUnavailable": "PayOS is not configured for this environment.",
     "paymentError": "Could not create a QR code. Try again.",

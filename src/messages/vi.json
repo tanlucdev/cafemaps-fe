@@ -270,6 +270,7 @@
     "paymentSuccessContinue": "Tiếp tục",
     "paymentSyncing": "Đang cập nhật quyền Plus…",
     "paymentSyncError": "Chưa cập nhật được quyền Plus. Hãy thử lại.",
+    "paymentActivePricing": "Gói Plus đã được kích hoạt.",
     "paymentExpired": "Mã QR đã hết hạn. Bạn có thể tạo mã mới.",
     "paymentUnavailable": "Thanh toán PayOS chưa được cấu hình cho môi trường này.",
     "paymentError": "Chưa tạo được mã QR. Hãy thử lại.",

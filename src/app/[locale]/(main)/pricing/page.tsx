@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { createLocalizedMetadata } from "@/lib/metadata";
 import styles from "./pricing.module.css";
 import PricingLoading from "./loading";
+import PricingPassPurchase from "./_components/PricingPassPurchase";
 
 const copy = {
   vi: {
@@ -34,7 +35,6 @@ const copy = {
     ],
     included: "Gồm mọi quyền lợi của gói Miễn phí",
     payment: "Thanh toán một lần, không tự gia hạn",
-    preview: "Sắp mở bán",
     supportBody: "Tìm quán và xem lại những quán đã mở vẫn miễn phí. Gói Plus dành cho lúc bạn muốn khám phá thêm ảnh và menu của nhiều quán hơn.",
     planned: "Dự kiến thêm bình chọn để cả nhóm chọn quán cho buổi hẹn.",
     backToCafe: "Quay lại quán đang xem",
@@ -67,7 +67,6 @@ const copy = {
     ],
     included: "Everything in Free, plus",
     payment: "One-time payment, no automatic renewal",
-    preview: "Coming soon",
     supportBody: "Finding cafés and reopening ones you’ve already viewed are free. Get Plus when you want to explore more photos and menus.",
     planned: "Planned feature: let your group vote on a café for a meetup.",
     backToCafe: "Back to the café",
@@ -183,11 +182,6 @@ async function PricingContent({ params, searchParams }: PageProps) {
                   <h2 id={paid ? "pass-plan" : "free-plan"} className="scroll-mt-24 text-lg font-extrabold tracking-tight sm:text-xl">
                     {plan.name}
                   </h2>
-                  {paid && (
-                    <span className="ml-auto rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-semibold">
-                      {t.preview}
-                    </span>
-                  )}
                 </div>
                 <p className="text-sm leading-relaxed text-[var(--foreground-muted)]">
                   {plan.description}
@@ -240,6 +234,7 @@ async function PricingContent({ params, searchParams }: PageProps) {
                       <Heart aria-hidden="true" size={15} className="mt-0.5 shrink-0 text-[var(--focus)] dark:text-[var(--accent)]" />
                       {messages("paymentSupport")}
                     </p>
+                    {pricing && <PricingPassPurchase />}
                     {cafeHref && (
                       <Link href={cafeHref} prefetch={false} className="inline-flex min-h-10 items-center gap-2 rounded-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]">
                         <ArrowLeft aria-hidden="true" size={15} />
