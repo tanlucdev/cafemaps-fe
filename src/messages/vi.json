@@ -287,6 +287,7 @@
     "detailQuota": "Bạn đã dùng hết 10 lượt miễn phí tháng này. Bạn vẫn có thể mở lại các quán đã mở.",
     "detailCookie": "Hãy bật cookie rồi thử lại.",
     "detailFailed": "Chưa mở được chi tiết. Hãy thử lại.",
+    "photosPending": "Đang xác nhận lượt xem để mở ảnh…",
     "viewDetail": "Xem chi tiết",
     "openMaps": "Mở Google Maps",
     "noImage": "Không có ảnh",
@@ -1496,7 +1497,8 @@
     "close": "Đóng ảnh",
     "previous": "Ảnh trước",
     "next": "Ảnh sau",
-    "goTo": "Chuyển tới ảnh {index}"
+    "goTo": "Chuyển tới ảnh {index}",
+    "loadFailed": "Không tải được ảnh này."
   },
   "chains": {
     "title": "Khám phá chuỗi cà phê",

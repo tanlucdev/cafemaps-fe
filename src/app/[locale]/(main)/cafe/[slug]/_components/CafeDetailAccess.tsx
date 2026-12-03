@@ -136,7 +136,12 @@ function SessionDetail({ slug, preview, locale, aboveReviews }: Props) {
           const confirmed = { ...record, recordOpen: false, expiresAt };
           queryClient.setQueryData(["cafe-detail", scope, slug, locale], confirmed);
           if (active) setDetail(confirmed);
-        }).catch(() => {});
+        }).catch(() => {
+          if (active) {
+            setDetail(undefined);
+            setStatus("failed");
+          }
+        });
       });
     });
     return () => {
@@ -168,7 +173,7 @@ function SessionDetail({ slug, preview, locale, aboveReviews }: Props) {
       (quota?.status === "limited" && quota.remaining > 0))) retry();
   }, [quota, retry, status]);
 
-  if (detail) return <CafeDetailContent cafe={detail.cafe} locale={locale} aboveReviews={aboveReviews} />;
+  if (detail) return <CafeDetailContent cafe={detail.cafe} locale={locale} aboveReviews={aboveReviews} photosPending={Boolean(record)} />;
   if (status === "loading") return <CafeDetailLoading />;
   return <Preview slug={slug} preview={preview} aboveReviews={aboveReviews} locale={locale} status={status} retry={retry} />;
 }
@@ -182,7 +187,7 @@ function Preview({ slug, preview, aboveReviews, status, retry }: Props & {
     <article className="mx-auto max-w-[960px] space-y-5 px-4 pt-24 pb-24 sm:px-6 lg:px-10">
       {preview}
       <div role="status">
-        {status === "quota-exhausted" && t("detailQuota")}
+        {(status === "quota-exhausted" || status === "guest-quota-exhausted") && t(status === "quota-exhausted" ? "detailQuota" : "detailNoticeQuota")}
         {status === "cookie" && t("detailCookie")}
         {status === "failed" && t("detailFailed")}
       </div>

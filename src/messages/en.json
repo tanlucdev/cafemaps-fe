@@ -287,6 +287,7 @@
     "detailQuota": "You have used all 10 free opens this month. You can still reopen cafés you have already opened.",
     "detailCookie": "Enable cookies and try again.",
     "detailFailed": "Could not open details. Try again.",
+    "photosPending": "Confirming access to photos…",
     "viewDetail": "View details",
     "openMaps": "Open Google Maps",
     "noImage": "No image",
@@ -1368,7 +1369,8 @@
     "close": "Close photo",
     "previous": "Previous photo",
     "next": "Next photo",
-    "goTo": "Go to photo {index}"
+    "goTo": "Go to photo {index}",
+    "loadFailed": "This photo could not be loaded."
   },
   "chains": {
     "title": "Explore coffee chains",

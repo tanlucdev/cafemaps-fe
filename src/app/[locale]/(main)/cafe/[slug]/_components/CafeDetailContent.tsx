@@ -31,8 +31,9 @@ interface CafeDetailContentProps {
   cafe: Cafe;
   locale: string;
   aboveReviews?: ReactNode;
+  photosPending: boolean;
 }
-export default function CafeDetailContent({ cafe, locale, aboveReviews }: CafeDetailContentProps) {
+export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPending }: CafeDetailContentProps) {
   useFeedbackCafeId(cafe.id);
   const t = useTranslations("cafe");
   const tc = useTranslations("common");
@@ -216,7 +217,6 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews }: CafeDe
           </motion.button>
         </div>
       </motion.div>
-
       <div className="mx-auto w-full max-w-2xl min-w-0 space-y-5 px-4 pb-4 sm:px-6 lg:max-w-[960px] lg:px-10">
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, scale: 0.982 }}
@@ -226,14 +226,16 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews }: CafeDe
           transition={{ ...heroTransition, delay: reduceMotion ? 0 : 0.06 }}
           className="w-full min-w-0 max-w-full overflow-hidden rounded-[24px] border border-[#ffe3b7]/38 bg-white/48 p-1.5 shadow-[0_22px_62px_rgba(44,26,14,0.10)] backdrop-blur-md dark:border-[#ffe3b7]/14 dark:bg-[#1b0f08]/48 dark:shadow-[0_22px_62px_rgba(0,0,0,0.28)]"
         >
-          <SmartGallery
+          {photosPending ? (
+            <div role="status" className="grid aspect-4/5 place-items-center rounded-2xl bg-(--background-secondary) text-sm md:aspect-auto md:h-[460px] lg:h-[520px]">{t("photosPending")}</div>
+          ) : <SmartGallery
             images={cafe.images ?? []}
             orientations={cafe.image_orientations ?? []}
             coverImageCrop={cafe.coverImageCrop}
             cafeName={cafe.name}
             footer={<CafePhotoCredits cafe={cafe} />}
-          />
-          {menuImages.length > 0 && (
+          />}
+          {!photosPending && menuImages.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-3 px-1 pb-1">
               <motion.button
                 type="button"
@@ -248,7 +250,6 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews }: CafeDe
             </div>
           )}
         </motion.div>
-
         <CafeDetailInfo
           cafe={{ ...cafe, viewCount }}
           locale={locale}
@@ -271,7 +272,6 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews }: CafeDe
         {aboveReviews}
         <CafeReviews cafeId={cafe.id} locale={locale} />
       </div>
-
       <ShareModal
         open={shareOpen}
         onClose={() => setShareOpen(false)}
@@ -280,7 +280,7 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews }: CafeDe
         mapsUrl={mapsUrl}
         websiteUrl={cafe.websiteUrl ?? cafeUrl}
       />
-      {menuImages.length > 0 && (
+      {!photosPending && menuImages.length > 0 && (
         <CafeMenuModal
           open={menuOpen}
           onClose={() => setMenuOpen(false)}
