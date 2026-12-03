@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
-import { BookOpen, CalendarPlus, ChevronLeft, Images, Share2 } from "lucide-react";
+import { BookOpen, Images } from "lucide-react";
 import { toast } from "sonner";
 import SmartGallery from "@/components/SmartGallery";
 import type { Cafe } from "@/types/cafe";
@@ -18,7 +18,7 @@ import {
 } from "@/lib/api";
 import { getCurrentAccessToken, saveAuthReturnUrl } from "@/lib/auth-client";
 import SaveToFolderModal from "@/components/cafe/SaveToFolderModal";
-import ShareModal from "./ShareModal";
+import CafeDetailActions from "./CafeDetailActions";
 import CafeDetailInfo from "./CafeDetailInfo";
 import CafePhotoCredits from "./CafePhotoCredits";
 import CafeMenuModal from "./CafeMenuModal";
@@ -26,7 +26,6 @@ import CafeReviews from "./CafeReviews";
 import { useCafeVisited } from "./useCafeVisited";
 import { useTrackCafeView } from "./useTrackCafeView";
 import { useFeedbackCafeId } from "@/components/layout/FeedbackCafeContext";
-import { featureFlags } from "@/lib/feature-flags";
 interface CafeDetailContentProps {
   cafe: Cafe;
   locale: string;
@@ -36,7 +35,6 @@ interface CafeDetailContentProps {
 export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPending }: CafeDetailContentProps) {
   useFeedbackCafeId(cafe.id);
   const t = useTranslations("cafe");
-  const tc = useTranslations("common");
   const router = useRouter();
   const reduceMotion = usePrefersReducedMotion();
   const { scrollYProgress } = useScroll();
@@ -50,14 +48,9 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPe
   const [loadingSave, setLoadingSave] = useState(false);
   const [loadingVote, setLoadingVote] = useState(false);
   const [pickerToken, setPickerToken] = useState<string | null>(null);
-  const [shareOpen, setShareOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const viewCount = useTrackCafeView(cafe.id, cafe.viewCount);
   const menuImages = (cafe.menuImages?.length ? cafe.menuImages : cafe.menuImage ? [cafe.menuImage] : []).filter(Boolean) as string[];
-  const cafeUrl =
-    typeof window !== "undefined"
-      ? window.location.href
-      : `https://cafefinder.vn/${locale}/cafe/${cafe.slug}`;
   const mapsUrl =
     cafe.googleMapsUrl ??
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -188,34 +181,15 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPe
         initial={reduceMotion ? false : { opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={heroTransition}
-        className="mx-auto flex w-full max-w-2xl min-w-0 items-center justify-between px-4 pt-5 pb-3 sm:px-6 lg:max-w-[960px] lg:px-10"
+        className="mx-auto w-full max-w-2xl min-w-0 px-4 pt-5 pb-3 sm:px-6 lg:max-w-[960px] lg:px-10"
       >
-        <motion.button
-          onClick={handleBack}
-          whileHover={reduceMotion ? undefined : { y: -2, scale: 1.02 }}
-          whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-white/62 px-3 text-sm font-bold text-[var(--foreground-muted)] shadow-[var(--shadow-sm)] backdrop-blur-md transition-all hover:-translate-y-px hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] dark:bg-[var(--card)]/72"
-        >
-          <ChevronLeft size={16} />
-          {tc("back")}
-        </motion.button>
-        <div className="flex items-center gap-2">
-          {featureFlags.coffeeMeetupsEnabled && (
-            <Link href={`/coffee-meetups/new?cafeId=${encodeURIComponent(cafe.id)}`} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-white/62 px-3 text-sm font-bold text-[var(--foreground-muted)] shadow-[var(--shadow-sm)] backdrop-blur-md transition-all hover:-translate-y-px hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] dark:bg-[var(--card)]/72">
-              <CalendarPlus size={14} />
-              Tạo kèo tại quán này
-            </Link>
-          )}
-          <motion.button
-            onClick={() => setShareOpen(true)}
-            whileHover={reduceMotion ? undefined : { y: -2, scale: 1.02 }}
-            whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-white/62 px-3 text-sm font-bold text-[var(--foreground-muted)] shadow-[var(--shadow-sm)] backdrop-blur-md transition-all hover:-translate-y-px hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] dark:bg-[var(--card)]/72"
-          >
-            <Share2 size={14} />
-            {t("share")}
-          </motion.button>
-        </div>
+        <CafeDetailActions
+          cafe={cafe}
+          locale={locale}
+          mapsUrl={mapsUrl}
+          reducedMotion={reduceMotion}
+          onBack={handleBack}
+        />
       </motion.div>
       <div className="mx-auto w-full max-w-2xl min-w-0 space-y-5 px-4 pb-4 sm:px-6 lg:max-w-[960px] lg:px-10">
         <motion.div
@@ -277,14 +251,6 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPe
         {aboveReviews}
         <CafeReviews cafeId={cafe.id} locale={locale} />
       </div>
-      <ShareModal
-        open={shareOpen}
-        onClose={() => setShareOpen(false)}
-        cafeName={cafe.name}
-        description={cafe.description ?? cafe.oneLiner}
-        mapsUrl={mapsUrl}
-        websiteUrl={cafe.websiteUrl ?? cafeUrl}
-      />
       {!photosPending && menuImages.length > 0 && (
         <CafeMenuModal
           open={menuOpen}

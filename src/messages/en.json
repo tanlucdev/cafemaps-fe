@@ -290,6 +290,8 @@
     "detailCookie": "Enable cookies and try again.",
     "detailFailed": "Could not open details. Try again.",
     "photosPending": "Getting the photos ready…",
+    "actions": "Café actions",
+    "createMeetupHere": "Create a meetup here",
     "viewDetail": "View details",
     "openMaps": "Open Google Maps",
     "noImage": "No image",
