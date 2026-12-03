@@ -16,6 +16,8 @@
     "detailQuotaRemaining": "{remaining}/{limit} opens for new cafés left this month",
     "detailQuotaUnlimited": "Unlimited café detail access",
     "detailQuotaUnlimitedShort": "Unlimited",
+    "detailQuotaLoading": "Loading café opens",
+    "detailQuotaError": "Could not load café opens. View pricing",
     "detailQuotaLogin": "Sign in to see café details",
     "meetups": "Meetups",
     "explore": "Explore",
