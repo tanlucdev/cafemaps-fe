@@ -85,6 +85,7 @@ export function EditableDetailPane({
             images={images}
             orientations={draft.imageOrientations ?? []}
             coverImageCrop={draft.coverImageCrop}
+            preferCover
             cafeName={draft.name || "Cafe preview"}
           />
         ) : (

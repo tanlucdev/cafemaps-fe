@@ -11,6 +11,7 @@ interface MobileMainImageProps {
   images: string[];
   activeIndex: number;
   setActiveIndex: (i: number) => void;
+  orientations: string[];
   objectPosition: (i: number) => string;
   cafeName: string;
   onOpen: (index: number, trigger: HTMLButtonElement) => void;
@@ -20,6 +21,7 @@ function MobileMainImage({
   images,
   activeIndex,
   setActiveIndex,
+  orientations,
   objectPosition,
   cafeName,
   onOpen,
@@ -32,18 +34,22 @@ function MobileMainImage({
   const prevIndex = (activeIndex - 1 + images.length) % images.length;
   const nextIndex = (activeIndex + 1) % images.length;
   const preloadIndices = new Set([prevIndex, activeIndex, nextIndex]);
+  const orientation = orientations[activeIndex];
+  const frameClass = orientation === "square" ? "aspect-square" : orientation === "portrait" ? "aspect-4/5"
+    : orientation === "landscape" ? "aspect-video" : "aspect-4/3";
 
   return (
     <button
       type="button"
       aria-label={t("viewImageOf", { index: activeIndex + 1, cafeName })}
-      className="relative block aspect-4/5 w-full touch-pan-y touch-pinch-zoom overflow-hidden rounded-2xl bg-(--background-secondary) select-none"
+      className={`relative block w-full touch-pan-y touch-pinch-zoom overflow-hidden rounded-2xl bg-(--background-secondary) select-none ${frameClass}`}
       onClick={(event) => onOpen(activeIndex, event.currentTarget)}
       {...swipe}
     >
       {images.map((src, i) => {
         if (!preloadIndices.has(i)) return null;
         const isActive = i === activeIndex;
+        const fit = orientations[i] === "portrait" ? "object-cover" : "object-scale-down";
         return (
           <GalleryImage
             key={i}
@@ -51,8 +57,8 @@ function MobileMainImage({
             alt={`${cafeName} ${i + 1}`}
             fill
             sizes="100vw"
-            className={`object-cover transition-opacity duration-200 ${isActive ? "opacity-100" : "pointer-events-none opacity-0"}`}
-            style={{ objectPosition: objectPosition(i) }}
+            className={`${fit} transition-opacity duration-200 ${isActive ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            style={fit === "object-cover" ? { objectPosition: objectPosition(i) } : undefined}
             fetchPriority={isActive ? "high" : "low"}
             cloudinaryPreset="gallery"
             aria-hidden={!isActive}
@@ -72,16 +78,28 @@ interface SmartGalleryProps {
   images: string[];
   orientations?: string[];
   coverImageCrop?: { x: number; y: number } | null;
+  preferCover?: boolean;
   cafeName: string;
   footer?: ReactNode;
 }
 
-export default function SmartGallery({ images, orientations = [], coverImageCrop, cafeName, footer }: SmartGalleryProps) {
+export default function SmartGallery({
+  images,
+  orientations = [],
+  coverImageCrop,
+  preferCover = false,
+  cafeName,
+  footer,
+}: SmartGalleryProps) {
   const t = useTranslations("gallery");
-  const [selectedIndex, setActiveIndex] = useState(0);
+  const [selectedIndex, setActiveIndex] = useState<number | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const activeIndex = Math.min(selectedIndex, images.length - 1);
+  // Legacy writes could append orientation labels to an incomplete array.
+  const mobileOrientations = orientations.length === images.length ? orientations : [];
+  const preferredOrientation = mobileOrientations.includes("square") ? "square" : "portrait";
+  const mobileStartIndex = preferCover ? 0 : Math.max(mobileOrientations.indexOf(preferredOrientation), 0);
+  const activeIndex = Math.min(selectedIndex ?? mobileStartIndex, images.length - 1);
 
   const isPortrait = (i: number) => orientations[i] === "portrait";
   const objectPosition = (i: number) =>
@@ -142,6 +160,7 @@ export default function SmartGallery({ images, orientations = [], coverImageCrop
         images={images}
         activeIndex={activeIndex}
         setActiveIndex={setActiveIndex}
+        orientations={mobileOrientations}
         objectPosition={objectPosition}
         cafeName={cafeName}
         onOpen={openLightbox}
@@ -155,6 +174,7 @@ export default function SmartGallery({ images, orientations = [], coverImageCrop
               type="button"
               onClick={() => setActiveIndex(i)}
               aria-label={t("viewImage", { index: i + 1 })}
+              aria-current={i === activeIndex ? "true" : undefined}
               className={`shrink-0 rounded-xl transition-all ${
                 i === activeIndex ? "opacity-100" : "opacity-50 hover:opacity-75"
               }`}
