@@ -11,6 +11,8 @@ import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvid
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
+const panelMotion = "transition-[opacity,transform] duration-200 ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:pointer-events-none motion-reduce:transition-opacity";
+
 export default function MoreNavigation({ meetupEnabled, mobile = false }: {
   meetupEnabled: boolean;
   mobile?: boolean;
@@ -92,8 +94,12 @@ export default function MoreNavigation({ meetupEnabled, mobile = false }: {
           <span>{t("more")}</span>
         </Dialog.Trigger>
         <Dialog.Portal keepMounted>
-          <Dialog.Backdrop className="fixed inset-0 z-[90] bg-black/40 md:hidden" />
-          <Dialog.Popup className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[91] mx-auto max-h-[calc(100dvh-1.5rem)] max-w-md overflow-y-auto rounded-[1.5rem] border border-[var(--border)] bg-[var(--surface-raised)] p-3 text-[var(--foreground)] shadow-xl outline-none md:hidden">
+          <Dialog.Backdrop className="fixed inset-0 z-[90] bg-black/40 transition-opacity duration-150 ease-out data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0 md:hidden" />
+          <Dialog.Popup className={cn(
+            "fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[91] mx-auto max-h-[calc(100dvh-1.5rem)] max-w-md origin-bottom-right overflow-y-auto rounded-[1.5rem] border border-[var(--border)] bg-[var(--surface-raised)] p-3 text-[var(--foreground)] shadow-xl outline-none md:hidden",
+            panelMotion,
+            "motion-safe:data-starting-style:transform-[translateY(8px)_scale(0.97)] motion-safe:data-ending-style:transform-[translateY(8px)_scale(0.97)]",
+          )}>
             <div className="flex items-center justify-between gap-2 px-2.5">
               <Dialog.Title className="text-base font-bold">{t("more")}</Dialog.Title>
               <Dialog.Close aria-label={t("moreClose")} className="grid size-11 cursor-pointer place-items-center rounded-full outline-none hover:bg-[var(--accent-light)] focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)]">
@@ -120,7 +126,11 @@ export default function MoreNavigation({ meetupEnabled, mobile = false }: {
       </Popover.Trigger>
       <Popover.Portal keepMounted>
         <Popover.Positioner align="end" sideOffset={8} className="z-[70]">
-          <Popover.Popup aria-label={t("more")} className="max-h-[var(--available-height)] w-72 overflow-y-auto rounded-[1.25rem] border border-[var(--border)] bg-[var(--surface-raised)] p-2 shadow-xl outline-none">
+          <Popover.Popup aria-label={t("more")} className={cn(
+            "max-h-[var(--available-height)] w-72 origin-(--transform-origin) overflow-y-auto rounded-[1.25rem] border border-[var(--border)] bg-[var(--surface-raised)] p-2 shadow-xl outline-none",
+            panelMotion,
+            "motion-safe:data-starting-style:transform-[scale(0.97)] motion-safe:data-ending-style:transform-[scale(0.97)]",
+          )}>
             {content}
           </Popover.Popup>
         </Popover.Positioner>
