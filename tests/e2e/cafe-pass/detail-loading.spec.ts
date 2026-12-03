@@ -95,14 +95,14 @@ test("mobile shows a skeleton, renders detail before the write returns, then reo
     showDetail();
     await expectDetail(page);
     await expect(loading).toBeHidden();
-    await expect(page.getByText("Đang xác nhận lượt xem để mở ảnh…")).toBeVisible();
+    await expect(page.getByText("Đang mở ảnh cho bạn…")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Xem ảnh \d+ của/ })).toHaveCount(0);
     await expect.poll(() => writes).toBe(1);
     await expect(page.getByRole("link", { name: new RegExp(quotaLabel(9)) })).toBeVisible();
     const committed = page.waitForResponse((response) => response.url().endsWith("/detail-open"));
     finishWrite();
     expect((await (await committed).json()).status).toBe("granted");
-    await expect(page.getByText("Đang xác nhận lượt xem để mở ảnh…")).toHaveCount(0);
+    await expect(page.getByText("Đang mở ảnh cho bạn…")).toHaveCount(0);
     // React Strict Mode can abort the first read during a development remount.
     const readsBeforeReopen = detailReads;
     await page.goBack();
