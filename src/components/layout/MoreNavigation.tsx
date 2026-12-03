@@ -60,8 +60,10 @@ export default function MoreNavigation({ meetupEnabled, mobile = false }: {
             }}
             aria-current={pathname === href ? "page" : undefined}
             className={cn(
-              "flex min-h-14 items-center gap-3 rounded-xl px-2.5 py-2 text-[var(--foreground)] outline-none hover:bg-[var(--accent-light)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--header-focus-ring)]",
-              active(href) && "bg-[var(--accent-light)]",
+              "flex min-h-14 items-center gap-3 rounded-xl px-2.5 py-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--header-focus-ring)]",
+              active(href)
+                ? "bg-[var(--header-nav-active-bg)] text-[var(--header-nav-active-text)]"
+                : "text-[var(--header-nav-text)] hover:bg-[var(--header-nav-hover-bg)] hover:text-[var(--header-nav-hover-text)]",
             )}
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--background-secondary)]">
@@ -69,9 +71,9 @@ export default function MoreNavigation({ meetupEnabled, mobile = false }: {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-bold">{label}</span>
-              <span id={`${hintId}-${href.slice(1)}`} className="mt-0.5 block text-xs leading-snug text-[var(--foreground-muted)]">{description}</span>
+              <span id={`${hintId}-${href.slice(1)}`} className="mt-0.5 block text-xs leading-snug">{description}</span>
             </span>
-            <span className="shrink-0 text-[var(--foreground-muted)]">
+            <span className="shrink-0">
               {href === "/contribute" ? <><ArrowUpRight size={14} aria-hidden="true" /><ContributePendingSignal /></> : (
                 <NavigationFeedback size={14}><ArrowUpRight size={14} aria-hidden="true" /></NavigationFeedback>
               )}
@@ -108,8 +110,10 @@ export default function MoreNavigation({ meetupEnabled, mobile = false }: {
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger className={cn(
-        "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[13px] font-bold whitespace-nowrap text-[var(--header-nav-text)] outline-none hover:bg-[var(--header-nav-hover-bg)] focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] lg:px-3.5",
-        (menuActive || open) && "bg-[var(--header-nav-active-bg)] text-[var(--header-nav-active-text)]",
+        "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[13px] font-bold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[var(--header-focus-ring)] lg:px-3.5",
+        (menuActive || open)
+          ? "bg-[var(--header-nav-active-bg)] text-[var(--header-nav-active-text)]"
+          : "text-[var(--header-nav-text)] hover:bg-[var(--header-nav-hover-bg)] hover:text-[var(--header-nav-hover-text)]",
       )}>
         {t("more")}
         <ChevronDown size={13} aria-hidden="true" />
