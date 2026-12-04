@@ -26,16 +26,13 @@ type Detail = Awaited<ReturnType<typeof getCafeDetail>>;
 type Status = "loading" | "login-required" | "guest-quota-exhausted" | "quota-exhausted" | "cookie" | "failed";
 
 export default function CafeDetailAccess(props: Props) {
-  const { isAuthPending, quota, scope, user } = useCafeDetailQuota();
+  const { isAuthPending, quota, scope } = useCafeDetailQuota();
   const router = useRouter();
   const hasPass = quota?.status === "unlimited";
   useEffect(() => {
     if (props.checkout && hasPass) router.replace(`/cafe/${encodeURIComponent(props.slug)}`);
   }, [hasPass, props.checkout, props.slug, router]);
 
-  if (props.signupPreview && (isAuthPending || !user)) {
-    return <CafeDetailContent cafe={props.signupPreview.cafe} locale={props.locale} photosPending={false} signupPreview={{ locked: true, pending: isAuthPending, hasMenu: props.signupPreview.hasMenu }} />;
-  }
   if (isAuthPending) return <CafeDetailLoading />;
   if (props.checkout && !hasPass) return <PassCheckout key={scope} {...props} />;
   return <SessionDetail key={scope} {...props} />;
@@ -66,7 +63,7 @@ function isFresh(quota: CafeDetailQuota | undefined) {
 
 function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: Props) {
   const queryClient = useQueryClient();
-  const { scope, quota, readQuota, recordOpen } = useCafeDetailQuota();
+  const { scope, quota, readQuota, recordOpen, user } = useCafeDetailQuota();
   const detailKey = ["cafe-detail", scope, slug, locale];
   const [detail, setDetail] = useState<Detail | undefined>(() => {
     const cached = queryClient.getQueryData<Detail>(detailKey);
@@ -179,10 +176,7 @@ function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: P
       (quota?.status === "limited" && quota.remaining > 0))) retry();
   }, [quota, retry, status]);
 
-  if (signupPreview && status === "loading" && (!detail || record)) {
-    return <CafeDetailContent cafe={signupPreview.cafe} locale={locale} photosPending={false} signupPreview={{ locked: true, pending: true, hasMenu: signupPreview.hasMenu }} />;
-  }
-  if (detail) return <CafeDetailContent cafe={detail.cafe} locale={locale} aboveReviews={aboveReviews} photosPending={Boolean(record)} signupPreview={signupPreview && { action: signupPreview.action }} />;
+  if (detail && !record) return <CafeDetailContent cafe={detail.cafe} locale={locale} aboveReviews={aboveReviews} photosPending={false} signupPreview={signupPreview && { action: signupPreview.action, inviteOnEntry: !user }} />;
   if (status === "loading") return <CafeDetailLoading />;
   return <Preview slug={slug} preview={preview} aboveReviews={aboveReviews} locale={locale} status={status} retry={retry} />;
 }

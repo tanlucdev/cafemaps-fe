@@ -46,7 +46,13 @@ const server = createServer(async (request, response) => {
   const method = request.method;
   const token = request.headers.authorization?.replace(/^Bearer /, "") ??
     request.headers.cookie?.match(/(?:^|; )cafe-auth-token=([^;]+)/)?.[1];
-  const session = sessions.get(token);
+  let session = sessions.get(token);
+  if (!session && pathname !== "/api/auth/me") {
+    const guestToken = randomUUID();
+    session = { opened: false, saved: false };
+    sessions.set(guestToken, session);
+    response.setHeader("Set-Cookie", `${cookie}=${guestToken}; Path=/; HttpOnly; SameSite=Strict`);
+  }
 
   response.setHeader("Cache-Control", "private, no-store");
   const json = (data, status = 200) => {
@@ -83,7 +89,7 @@ const server = createServer(async (request, response) => {
     response.setHeader("Set-Cookie", `${cookie}=${demoToken}; Path=/; HttpOnly; SameSite=Strict`);
     return json({ token: demoToken, user }, pathname.endsWith("/register") ? 201 : 200);
   }
-  if (pathname === "/api/auth/me") return session ? json(session.user) : json(null, 401);
+  if (pathname === "/api/auth/me") return session?.user ? json(session.user) : json(null, 401);
   if (method === "POST" && pathname === "/api/auth/logout") {
     sessions.delete(token);
     response.setHeader("Set-Cookie", `${cookie}=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict`);
@@ -95,7 +101,6 @@ const server = createServer(async (request, response) => {
   }
   if (pathname === "/api/cafes/detail-quota") return json(quota());
   if (method === "GET" && pathname === `${cafePath}/detail`) {
-    if (!session) return json({ message: "DETAIL_LOGIN_REQUIRED" }, 401);
     return json({
       cafe: { ...cafe, images: [cafe.coverImage, gallery], menuImages: [menu], image_orientations: ["landscape", "landscape"] },
       recordOpen: !session.opened,
@@ -103,7 +108,6 @@ const server = createServer(async (request, response) => {
     });
   }
   if (method === "POST" && pathname === `${cafePath}/detail-open`) {
-    if (!session) return json({ status: "login-required", quota: quota() }, 401);
     session.opened = true;
     return json({ status: "granted", quota: quota() });
   }
