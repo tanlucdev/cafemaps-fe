@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 interface ModalProps {
   open: boolean;
+  focusOnOpen?: boolean;
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
@@ -25,6 +26,7 @@ const sizeMap = {
 
 export default function Modal({
   open,
+  focusOnOpen = false,
   onClose,
   title,
   children,
@@ -33,6 +35,10 @@ export default function Modal({
   size = "md",
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open && focusOnOpen) dialogRef.current?.focus();
+  }, [open, focusOnOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -73,6 +79,7 @@ export default function Modal({
           {/* Panel */}
           <motion.div
             ref={dialogRef}
+            tabIndex={focusOnOpen ? -1 : undefined}
             initial={{ opacity: 0, y: 20, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.97 }}
@@ -82,6 +89,7 @@ export default function Modal({
               "overflow-hidden border border-border shadow-2xl",
               "flex max-h-[90vh] flex-col",
               sizeMap[size],
+              focusOnOpen && "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-hover)",
               className,
             )}
           >

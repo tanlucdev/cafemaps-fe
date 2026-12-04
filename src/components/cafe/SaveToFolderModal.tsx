@@ -10,6 +10,7 @@ import type { SavedCollection } from "@/types/cafe";
 
 interface SaveToFolderModalProps {
   open: boolean;
+  focusOnOpen?: boolean;
   token: string | null;
   saving?: boolean;
   onClose: () => void;
@@ -18,6 +19,7 @@ interface SaveToFolderModalProps {
 
 export default function SaveToFolderModal({
   open,
+  focusOnOpen,
   token,
   saving = false,
   onClose,
@@ -54,6 +56,7 @@ export default function SaveToFolderModal({
   return (
     <Modal
       open={open}
+      focusOnOpen={focusOnOpen}
       onClose={onClose}
       title={t("saveToFolder")}
       size="sm"

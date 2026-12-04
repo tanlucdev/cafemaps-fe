@@ -18,7 +18,7 @@ function valueAt(object, key) {
 test("password reset translation keys exist in every locale", () => {
   const keys = new Set(
     resetFiles.flatMap((file) =>
-      [...fs.readFileSync(path.join(process.cwd(), file), "utf8").matchAll(/t\("([^"]+)"\)/g)].map(
+      [...fs.readFileSync(path.join(process.cwd(), file), "utf8").matchAll(/(?<![\w$.])t\("([^"]+)"\)/g)].map(
         ([, key]) => key,
       ),
     ),

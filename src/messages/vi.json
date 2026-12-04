@@ -1,4 +1,23 @@
 {
+  "cafeSignupPreview": {
+    "entryTitle": "Đăng nhập để xem thêm về quán",
+    "entryBody": "Khám phá thêm ảnh và thông tin quán theo lượt xem của bạn. Đăng ký chỉ khoảng 30 giây.",
+    "benefitSaved": "Lưu quán để dễ dàng tìm lại",
+    "benefitVisited": "Đánh dấu những quán đã ghé",
+    "benefitReview": "Chia sẻ cảm nhận về quán",
+    "gallery": "Xem ảnh quán",
+    "galleryTitle": "Xem ảnh quán",
+    "menuTitle": "Xem menu",
+    "saveTitle": "Lưu quán",
+    "galleryBody": "Tạo tài khoản hoặc đăng nhập để xem ảnh quán.",
+    "menuBody": "Tạo tài khoản hoặc đăng nhập để xem menu.",
+    "saveBody": "Tạo tài khoản hoặc đăng nhập để lưu quán cho lần hẹn tới.",
+    "register": "Tạo tài khoản miễn phí",
+    "login": "Đăng nhập",
+    "authRegister": "Tạo tài khoản",
+    "authNote": "Sau khi đăng nhập, bạn sẽ quay lại quán đang xem.",
+    "backToCafe": "Về trang quán"
+  },
   "nav": {
     "mobileNavigation": "Điều hướng di động",
     "more": "Thêm",

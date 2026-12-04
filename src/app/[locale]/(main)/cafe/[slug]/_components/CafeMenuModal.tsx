@@ -8,12 +8,13 @@ import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
 
 type CafeMenuModalProps = {
   open: boolean;
+  focusOnOpen?: boolean;
   onClose: () => void;
   cafeName: string;
   menuImages: string[];
 };
 
-export default function CafeMenuModal({ open, onClose, cafeName, menuImages }: CafeMenuModalProps) {
+export default function CafeMenuModal({ open, focusOnOpen, onClose, cafeName, menuImages }: CafeMenuModalProps) {
   const [page, setPage] = useState(0);
   const pageCount = menuImages.length;
   const menuImage = menuImages[page] ?? menuImages[0];
@@ -27,6 +28,7 @@ export default function CafeMenuModal({ open, onClose, cafeName, menuImages }: C
   return (
     <Modal
       open={open}
+      focusOnOpen={focusOnOpen}
       onClose={onClose}
       title="Menu"
       size="lg"

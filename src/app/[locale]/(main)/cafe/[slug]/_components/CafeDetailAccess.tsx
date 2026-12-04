@@ -9,6 +9,8 @@ import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvid
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { saveAuthReturnUrl } from "@/lib/auth-client";
+import type { CafeSignupAction } from "@/lib/cafe-signup-preview";
+import type { Cafe } from "@/types/cafe";
 import CafeDetailContent from "./CafeDetailContent";
 import CafeDetailLoading from "./CafeDetailLoading";
 
@@ -18,18 +20,22 @@ type Props = {
   locale: string;
   aboveReviews?: ReactNode;
   checkout?: boolean;
+  signupPreview?: { cafe: Cafe; hasMenu: boolean; action?: CafeSignupAction };
 };
 type Detail = Awaited<ReturnType<typeof getCafeDetail>>;
 type Status = "loading" | "login-required" | "guest-quota-exhausted" | "quota-exhausted" | "cookie" | "failed";
 
 export default function CafeDetailAccess(props: Props) {
-  const { isAuthPending, quota, scope } = useCafeDetailQuota();
+  const { isAuthPending, quota, scope, user } = useCafeDetailQuota();
   const router = useRouter();
   const hasPass = quota?.status === "unlimited";
   useEffect(() => {
     if (props.checkout && hasPass) router.replace(`/cafe/${encodeURIComponent(props.slug)}`);
   }, [hasPass, props.checkout, props.slug, router]);
 
+  if (props.signupPreview && (isAuthPending || !user)) {
+    return <CafeDetailContent cafe={props.signupPreview.cafe} locale={props.locale} photosPending={false} signupPreview={{ locked: true, pending: isAuthPending, hasMenu: props.signupPreview.hasMenu }} />;
+  }
   if (isAuthPending) return <CafeDetailLoading />;
   if (props.checkout && !hasPass) return <PassCheckout key={scope} {...props} />;
   return <SessionDetail key={scope} {...props} />;
@@ -58,7 +64,7 @@ function isFresh(quota: CafeDetailQuota | undefined) {
   return Date.parse(quota.status === "unlimited" ? quota.expiresAt : quota.resetAt) > Date.now();
 }
 
-function SessionDetail({ slug, preview, locale, aboveReviews }: Props) {
+function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: Props) {
   const queryClient = useQueryClient();
   const { scope, quota, readQuota, recordOpen } = useCafeDetailQuota();
   const detailKey = ["cafe-detail", scope, slug, locale];
@@ -173,7 +179,10 @@ function SessionDetail({ slug, preview, locale, aboveReviews }: Props) {
       (quota?.status === "limited" && quota.remaining > 0))) retry();
   }, [quota, retry, status]);
 
-  if (detail) return <CafeDetailContent cafe={detail.cafe} locale={locale} aboveReviews={aboveReviews} photosPending={Boolean(record)} />;
+  if (signupPreview && status === "loading" && (!detail || record)) {
+    return <CafeDetailContent cafe={signupPreview.cafe} locale={locale} photosPending={false} signupPreview={{ locked: true, pending: true, hasMenu: signupPreview.hasMenu }} />;
+  }
+  if (detail) return <CafeDetailContent cafe={detail.cafe} locale={locale} aboveReviews={aboveReviews} photosPending={Boolean(record)} signupPreview={signupPreview && { action: signupPreview.action }} />;
   if (status === "loading") return <CafeDetailLoading />;
   return <Preview slug={slug} preview={preview} aboveReviews={aboveReviews} locale={locale} status={status} retry={retry} />;
 }

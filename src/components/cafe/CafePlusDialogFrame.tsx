@@ -22,20 +22,21 @@ export function CafePlusStepMascot({ step }: { step: "offer" | "qr" }) {
   );
 }
 
-export default function CafePlusDialogFrame({ children, confirmation = false, finalFocus }: {
+export default function CafePlusDialogFrame({ children, compact = false, finalFocus, backdropClassName }: {
   children: ReactNode;
-  confirmation?: boolean;
+  compact?: boolean;
   finalFocus?: RefObject<HTMLElement | null>;
+  backdropClassName?: string;
 }) {
   const t = useTranslations("cafe");
   return (
     <Dialog.Portal>
-      <Dialog.Backdrop className="fixed inset-0 z-[100] bg-[#20140e]/55 backdrop-blur-[3px]" />
+      <Dialog.Backdrop className={backdropClassName ?? "fixed inset-0 z-[100] bg-[#20140e]/55 backdrop-blur-[3px]"} />
       <Dialog.Popup
         finalFocus={finalFocus}
         className="fixed top-1/2 left-1/2 z-[101] max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[27rem] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[1.75rem] border border-[var(--border)] bg-[var(--surface-raised)] bg-[radial-gradient(ellipse_at_top,var(--accent-light),transparent_72%)] text-[var(--foreground)] shadow-2xl"
       >
-        {!confirmation && (
+        {!compact && (
           <div className="flex min-h-14 items-center gap-2 px-5 pr-16 pt-3 text-[var(--foreground-muted)] sm:pl-6">
             <Ticket size={16} aria-hidden="true" />
             <span className="text-sm font-bold">{t("plusPlanName")}</span>
@@ -47,7 +48,7 @@ export default function CafePlusDialogFrame({ children, confirmation = false, fi
         >
           <X size={19} aria-hidden="true" />
         </Dialog.Close>
-        <div className={confirmation ? "px-5 pt-6 pb-5 sm:p-6" : "px-5 pt-2 pb-5 sm:px-6"}>{children}</div>
+        <div className={compact ? "px-5 pt-6 pb-5 sm:p-6" : "px-5 pt-2 pb-5 sm:px-6"}>{children}</div>
       </Dialog.Popup>
     </Dialog.Portal>
   );
