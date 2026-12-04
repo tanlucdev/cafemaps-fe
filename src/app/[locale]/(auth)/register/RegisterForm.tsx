@@ -19,7 +19,7 @@ const labelClassName =
   "mb-1.5 block text-[13px] font-black text-[var(--foreground)] dark:text-[#fff0d2]";
 const errorClassName = "mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#C0392B] dark:text-[#FFB4AA]";
 
-export default function RegisterForm() {
+export default function RegisterForm({ returnUrl }: { returnUrl?: string }) {
   const t = useTranslations("auth");
   const locale = useLocale();
   const [serverMessage, setServerMessage] = useState<string | null>(null);
@@ -55,7 +55,7 @@ export default function RegisterForm() {
             setAccessToken(result.token);
             if (result.user) setAuthUser(result.user);
             toast.success(t("loginSuccess"));
-            redirectAfterAuth(getAuthReturnUrl("/"));
+            redirectAfterAuth(getAuthReturnUrl("/", returnUrl));
             return;
           }
           setSuccess(true);
@@ -82,9 +82,10 @@ export default function RegisterForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-3.5">
       <div>
-        <label className={labelClassName}>{t("emailQuestion")}</label>
+        <label htmlFor="register-email" className={labelClassName}>{t("emailQuestion")}</label>
         <Input
           type="email"
+          id="register-email"
           {...register("email")}
           autoComplete="email"
           disabled={isPending || success}
@@ -101,9 +102,10 @@ export default function RegisterForm() {
       </div>
 
       <div>
-        <label className={labelClassName}>{t("setPasswordQuestion")}</label>
+        <label htmlFor="register-password" className={labelClassName}>{t("setPasswordQuestion")}</label>
         <Input
           type={showPassword ? "text" : "password"}
+          id="register-password"
           {...register("password")}
           autoComplete="new-password"
           disabled={isPending || success}
@@ -131,9 +133,10 @@ export default function RegisterForm() {
       </div>
 
       <div>
-        <label className={labelClassName}>{t("confirmPasswordQuestion")}</label>
+        <label htmlFor="register-confirmPassword" className={labelClassName}>{t("confirmPasswordQuestion")}</label>
         <Input
           type={showConfirm ? "text" : "password"}
+          id="register-confirmPassword"
           {...register("confirmPassword")}
           autoComplete="new-password"
           disabled={isPending || success}

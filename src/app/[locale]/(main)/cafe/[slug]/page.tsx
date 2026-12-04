@@ -7,11 +7,13 @@ import { stringifyJsonLd } from "@/lib/json-ld";
 import CafeDetailAccess from "./_components/CafeDetailAccess";
 import { getSimilarCafes } from "@/apis/chains";
 import CafeCard from "@/components/cafe/CafeCard";
+import { cafeSignupPreviewEnabled, cafeSignupPreviewHasMenu, cafeSignupPreviewSlug, getCafeSignupAction } from "@/lib/cafe-signup-preview";
 import SmartGallery from "@/components/SmartGallery";
+import type { Cafe } from "@/types/cafe";
 
 interface PageProps {
   params: Promise<{ locale: string; slug: string }>;
-  searchParams: Promise<{ checkout?: string | string[] }>;
+  searchParams: Promise<{ checkout?: string | string[]; signupAction?: string | string[] }>;
 }
 
 const getCafe = cache(async (slug: string, locale: string) => {
@@ -94,7 +96,31 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function CafeDetailPage({ params, searchParams }: PageProps) {
-  const [{ locale, slug }, { checkout }] = await Promise.all([params, searchParams]);
+  const [{ locale, slug }, { checkout, signupAction }] = await Promise.all([params, searchParams]);
+
+  const cafe = cafeSignupPreviewEnabled && checkout !== "pass"
+    ? await getCafe(slug, locale)
+    : null;
+  // Only explicit public fields cross the server/client boundary in the demo.
+  const publicCafe: Cafe | undefined = cafe ? {
+    id: cafe.id,
+    name: cafe.name,
+    slug: cafe.slug,
+    address: cafe.address,
+    openingTime: cafe.openingTime,
+    closingTime: cafe.closingTime,
+    oneLiner: cafe.oneLiner,
+    oneLinerEn: cafe.oneLinerEn,
+    coverImage: cafe.coverImage,
+    coverImageCrop: cafe.coverImageCrop,
+    isPublished: cafe.isPublished,
+    images: [],
+    image_orientations: null,
+    vibes: [],
+    purposes: [],
+    tags: [],
+    amenities: [],
+  } : undefined;
 
   return (
     <>
@@ -106,6 +132,7 @@ export default async function CafeDetailPage({ params, searchParams }: PageProps
         slug={slug}
         locale={locale}
         checkout={checkout === "pass"}
+        signupPreview={publicCafe ? { cafe: publicCafe, hasMenu: cafeSignupPreviewHasMenu && slug === cafeSignupPreviewSlug, action: getCafeSignupAction(signupAction) } : undefined}
         preview={
           <Suspense fallback={null}>
             <CafePreview slug={slug} locale={locale} />

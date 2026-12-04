@@ -14,6 +14,7 @@ import {
 } from "@/lib/metadata";
 import GoogleAnalyticsProvider from "@/components/providers/GoogleAnalyticsProvider";
 import SpeedInsightsProvider from "@/components/providers/SpeedInsightsProvider";
+import { cafeSignupPreviewEnabled } from "@/lib/cafe-signup-preview";
 import { themeBootstrap } from "@/components/providers/theme";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -96,9 +97,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {themeBootstrap}
         </Script>
         {children}
-        <GoogleAnalyticsProvider />
-        <Analytics />
-        <SpeedInsightsProvider />
+        {!cafeSignupPreviewEnabled && (
+          <>
+            <GoogleAnalyticsProvider />
+            <Analytics />
+            <SpeedInsightsProvider />
+          </>
+        )}
       </body>
     </html>
   );

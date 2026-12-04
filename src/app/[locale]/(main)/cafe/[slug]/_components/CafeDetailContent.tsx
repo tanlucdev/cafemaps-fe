@@ -1,10 +1,8 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "@/i18n/navigation";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
-import { BookOpen, Images } from "lucide-react";
+import { motion } from "framer-motion";
 import { toast } from "sonner";
-import SmartGallery from "@/components/SmartGallery";
 import type { Cafe } from "@/types/cafe";
 import { useTranslations } from "next-intl";
 import { AUTH_STORAGE_KEYS } from "@/constants/auth-keys";
@@ -20,36 +18,81 @@ import { getCurrentAccessToken, saveAuthReturnUrl } from "@/lib/auth-client";
 import SaveToFolderModal from "@/components/cafe/SaveToFolderModal";
 import CafeDetailActions from "./CafeDetailActions";
 import CafeDetailInfo from "./CafeDetailInfo";
-import CafePhotoCredits from "./CafePhotoCredits";
+import CafeDetailGallery from "./CafeDetailGallery";
+import CafeSignupInvite from "./CafeSignupInvite";
 import CafeMenuModal from "./CafeMenuModal";
 import CafeReviews from "./CafeReviews";
 import { useCafeVisited } from "./useCafeVisited";
 import { useTrackCafeView } from "./useTrackCafeView";
+import type { CafeSignupAction } from "@/lib/cafe-signup-preview";
 import { useFeedbackCafeId } from "@/components/layout/FeedbackCafeContext";
 interface CafeDetailContentProps {
   cafe: Cafe;
   locale: string;
   aboveReviews?: ReactNode;
   photosPending: boolean;
+  signupPreview?: { locked?: boolean; pending?: boolean; hasMenu?: boolean; action?: CafeSignupAction };
 }
-export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPending }: CafeDetailContentProps) {
+export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPending, signupPreview }: CafeDetailContentProps) {
   useFeedbackCafeId(cafe.id);
   const t = useTranslations("cafe");
   const router = useRouter();
   const reduceMotion = usePrefersReducedMotion();
-  const { scrollYProgress } = useScroll();
-  const galleryY = useSpring(useTransform(scrollYProgress, [0, 0.22], [0, -34]), {
-    stiffness: 120,
-    damping: 24,
-    mass: 0.7,
-  });
+  const resumeAction = signupPreview?.action;
+  const locked = Boolean(signupPreview?.locked);
+  const [invite, setInvite] = useState<{ action: CafeSignupAction; open: boolean }>();
+  const inviteTrigger = useRef<HTMLButtonElement>(null);
+  const entryShown = useRef(false);
+  useEffect(() => {
+    if (!locked || signupPreview?.pending || entryShown.current) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const timeout = setTimeout(() => showInvite(), 5000);
+    let scheduled = false;
+    const showInvite = () => {
+      if (!active || scheduled) return;
+      scheduled = true;
+      clearTimeout(timeout);
+      timer = setTimeout(() => {
+        if (!active || entryShown.current) return;
+        entryShown.current = true;
+        setInvite({ action: "entry", open: true });
+      }, 600);
+    };
+    const cover = new window.Image();
+    cover.onload = showInvite;
+    cover.onerror = showInvite;
+    if (cafe.coverImage) cover.src = cafe.coverImage;
+    else showInvite();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      clearTimeout(timeout);
+      cover.onload = null;
+      cover.onerror = null;
+    };
+  }, [locked, signupPreview?.pending, cafe.coverImage]);
+  function openInvite(action: CafeSignupAction, trigger: HTMLButtonElement) {
+    entryShown.current = true;
+    inviteTrigger.current = trigger;
+    setInvite({ action, open: true });
+  }
   const [saved, setSaved] = useState(false);
   const [voted, setVoted] = useState(cafe.hasUserVote ?? false);
   const [loadingSave, setLoadingSave] = useState(false);
   const [loadingVote, setLoadingVote] = useState(false);
   const [pickerToken, setPickerToken] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const viewCount = useTrackCafeView(cafe.id, cafe.viewCount);
+  useEffect(() => {
+    if (resumeAction === "menu") setMenuOpen(true);
+    if (resumeAction !== "save") return;
+    let active = true;
+    void getCurrentAccessToken().then((token) => {
+      if (active && token) setPickerToken(token);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [resumeAction]);
+  const viewCount = useTrackCafeView(cafe.id, cafe.viewCount, !locked);
   const menuImages = (cafe.menuImages?.length ? cafe.menuImages : cafe.menuImage ? [cafe.menuImage] : []).filter(Boolean) as string[];
   const mapsUrl =
     cafe.googleMapsUrl ??
@@ -78,8 +121,9 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPe
       cancelled = true;
     };
   }, [cafe.id]);
-  async function handleSave() {
-    if (loadingSave) return;
+  async function handleSave(event: MouseEvent<HTMLButtonElement>) {
+    if (loadingSave || signupPreview?.pending) return;
+    if (locked) return openInvite("save", event.currentTarget);
     const token = await getCurrentAccessToken();
     if (!token) {
       saveAuthReturnUrl();
@@ -192,48 +236,19 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPe
         />
       </motion.div>
       <div className="mx-auto w-full max-w-2xl min-w-0 space-y-5 px-4 pb-4 sm:px-6 lg:max-w-[960px] lg:px-10">
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0, scale: 0.982 }}
-          animate={{ opacity: 1, scale: 1 }}
-          whileHover={reduceMotion ? undefined : { scale: 1.006 }}
-          style={reduceMotion ? undefined : { y: galleryY }}
-          transition={{ ...heroTransition, delay: reduceMotion ? 0 : 0.06 }}
-          className="w-full min-w-0 max-w-full overflow-hidden rounded-[24px] border border-[#ffe3b7]/38 bg-white/48 p-1.5 shadow-[0_22px_62px_rgba(44,26,14,0.10)] backdrop-blur-md dark:border-[#ffe3b7]/14 dark:bg-[#1b0f08]/48 dark:shadow-[0_22px_62px_rgba(0,0,0,0.28)]"
-        >
-          {photosPending ? (
-            <div role="status" className="flex aspect-4/5 flex-col items-center justify-center gap-3 rounded-2xl bg-(--background-secondary) px-4 text-center text-sm font-medium text-(--foreground-muted) md:aspect-auto md:h-[460px] lg:h-[520px]">
-              <span className="grid size-12 place-items-center rounded-2xl bg-(--accent-light) text-(--focus) dark:text-(--accent)">
-                <Images size={21} strokeWidth={1.65} aria-hidden="true" />
-              </span>
-              <span>{t("photosPending")}</span>
-            </div>
-          ) : <SmartGallery
-            images={cafe.images ?? []}
-            orientations={cafe.image_orientations ?? []}
-            coverImageCrop={cafe.coverImageCrop}
-            cafeName={cafe.name}
-            footer={<CafePhotoCredits cafe={cafe} />}
-          />}
-          {!photosPending && menuImages.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-3 px-1 pb-1">
-              <motion.button
-                type="button"
-                onClick={() => setMenuOpen(true)}
-                whileHover={reduceMotion ? undefined : { y: -2, scale: 1.02 }}
-                whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[var(--border)] bg-white/70 px-3.5 text-sm font-bold text-[var(--foreground-muted)] shadow-[var(--shadow-sm)] backdrop-blur-md transition-all hover:-translate-y-px hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] dark:bg-[var(--card)]/72"
-              >
-                <BookOpen size={15} />
-                Menu
-              </motion.button>
-            </div>
-          )}
-        </motion.div>
+        <CafeDetailGallery
+          cafe={cafe}
+          photosPending={photosPending}
+          signupPreview={signupPreview}
+          onGalleryOpen={locked ? (trigger) => openInvite("gallery", trigger) : undefined}
+          showMenu={locked ? Boolean(signupPreview?.hasMenu) : menuImages.length > 0}
+          onMenuOpen={(trigger) => locked ? openInvite("menu", trigger) : setMenuOpen(true)}
+        />
         <CafeDetailInfo
           cafe={{ ...cafe, viewCount }}
           locale={locale}
             saved={saved}
-            loadingSave={loadingSave}
+            loadingSave={loadingSave || Boolean(signupPreview?.pending)}
             visited={visited}
             loadingVisited={loadingVisited}
             voted={voted}
@@ -249,18 +264,21 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPe
             onVote={handleVote}
           />
         {aboveReviews}
-        <CafeReviews cafeId={cafe.id} locale={locale} />
+        {!locked && <CafeReviews cafeId={cafe.id} locale={locale} />}
       </div>
       {!photosPending && menuImages.length > 0 && (
         <CafeMenuModal
           open={menuOpen}
+          focusOnOpen={resumeAction === "menu"}
           onClose={() => setMenuOpen(false)}
           cafeName={cafe.name}
           menuImages={menuImages}
         />
       )}
+      {locked && invite && <CafeSignupInvite {...invite} slug={cafe.slug} onClose={() => setInvite({ ...invite, open: false })} trigger={inviteTrigger} />}
       <SaveToFolderModal
         open={Boolean(pickerToken)}
+        focusOnOpen={resumeAction === "save"}
         token={pickerToken}
         saving={loadingSave}
         onClose={() => setPickerToken(null)}

@@ -11,7 +11,7 @@ export default function CafePaymentConfirmation({ hasPass, close }: { hasPass: b
   const t = useTranslations("cafe");
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) close(); }}>
-      <CafePlusDialogFrame confirmation>
+      <CafePlusDialogFrame compact>
         <div className="text-center">
           <Image
             src="/image/plus-payment-mascot.webp"

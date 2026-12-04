@@ -17,7 +17,7 @@ function patchCafeViewCount(data: unknown, cafeId: string, viewCount: number): u
   };
 }
 
-export function useTrackCafeView(cafeId: string, initialViewCount?: number | null) {
+export function useTrackCafeView(cafeId: string, initialViewCount?: number | null, enabled = true) {
   const queryClient = useQueryClient();
   const [viewCount, setViewCount] = useState(initialViewCount ?? 0);
 
@@ -26,6 +26,7 @@ export function useTrackCafeView(cafeId: string, initialViewCount?: number | nul
   }, [cafeId, initialViewCount]);
 
   useEffect(() => {
+    if (!enabled) return;
     let ignored = false;
 
     void trackCafeViewOnce(cafeId)
@@ -44,7 +45,7 @@ export function useTrackCafeView(cafeId: string, initialViewCount?: number | nul
     return () => {
       ignored = true;
     };
-  }, [cafeId, initialViewCount, queryClient]);
+  }, [cafeId, initialViewCount, queryClient, enabled]);
 
   return viewCount;
 }

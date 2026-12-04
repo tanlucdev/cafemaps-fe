@@ -5,7 +5,9 @@ import { cn } from "@/lib/utils";
 import { ArrowLeft, Coffee, Compass, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { cafeSignupPreviewEnabled, getCafeSignupReturnUrl } from "@/lib/cafe-signup-preview";
+import { Suspense, useEffect, useState } from "react";
 
 interface AuthShellProps {
   children: React.ReactNode;
@@ -20,13 +22,32 @@ function getAuthMode(pathname: string): AuthMode {
   return "login";
 }
 
-export default function AuthShell({ children }: AuthShellProps) {
+export default function AuthShell(props: AuthShellProps) {
+  return cafeSignupPreviewEnabled
+    ? <Suspense><CafeSignupAuthShell {...props} /></Suspense>
+    : <Shell {...props} />;
+}
+
+function CafeSignupAuthShell(props: AuthShellProps) {
+  const searchParams = useSearchParams();
+  const returnUrl = getCafeSignupReturnUrl(searchParams.get("returnUrl"));
+  useEffect(() => {
+    if (returnUrl) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [returnUrl]);
+  return <Shell {...props} returnUrl={returnUrl} />;
+}
+
+function Shell({ children, returnUrl }: AuthShellProps & { returnUrl?: string }) {
   const t = useTranslations("auth");
+  const signup = useTranslations("cafeSignupPreview");
+  const authHref = (pathname: "/login" | "/register") =>
+    returnUrl ? { pathname, query: { returnUrl } } : pathname;
   const pathname = usePathname();
   const currentMode = getAuthMode(pathname);
   const [authMode, setAuthMode] = useState<AuthMode>(currentMode);
   const isLogin = authMode === "login";
   const isStandardAuth = authMode === "login" || authMode === "register";
+  const fromCafe = Boolean(returnUrl && isStandardAuth);
   const title =
     authMode === "forgot-password"
       ? t("forgotHeroTitle")
@@ -126,11 +147,12 @@ export default function AuthShell({ children }: AuthShellProps) {
               </span>
             </Link>
             <Link
-              href="/"
+              href={returnUrl ? returnUrl.replace(/^\/(vi|en)/, "") : "/"}
+              aria-label={returnUrl ? signup("backToCafe") : t("backHome")}
               className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-white/52 px-3 text-xs font-bold text-[var(--foreground-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fffaf2] dark:border-[#ffe3b7]/16 dark:bg-white/8 dark:text-[#fff0d2]/78 dark:hover:text-[#fff7e8] dark:focus-visible:ring-offset-[#21170f]"
             >
               <ArrowLeft size={14} aria-hidden="true" />
-              <span className="hidden min-[380px]:inline">{t("backHome")}</span>
+              <span className="hidden min-[380px]:inline">{returnUrl ? signup("backToCafe") : t("backHome")}</span>
             </Link>
           </div>
 
@@ -143,14 +165,14 @@ export default function AuthShell({ children }: AuthShellProps) {
               {title}
             </h1>
             <p className="mt-2 text-[13.5px] leading-6 text-[var(--foreground-muted)] dark:text-[#fff0d2]/76">
-              {subtitle}
+              {fromCafe ? signup("authNote") : subtitle}
             </p>
           </div>
 
           {isStandardAuth && (
             <div className="mb-4 grid grid-cols-2 rounded-full border border-[#ead8bf]/72 bg-[#f5edd8]/78 p-1 dark:border-[#ffe3b7]/12 dark:bg-white/7">
               <Link
-                href="/login"
+                href={authHref("/login")}
                 prefetch={true}
                 scroll={false}
                 onNavigate={() => setAuthMode("login")}
@@ -162,10 +184,10 @@ export default function AuthShell({ children }: AuthShellProps) {
                     : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] dark:text-[#fff0d2]/68 dark:hover:text-[#fff7e8]",
                 )}
               >
-                {t("loginTab")}
+                {fromCafe ? signup("login") : t("loginTab")}
               </Link>
               <Link
-                href="/register"
+                href={authHref("/register")}
                 prefetch={true}
                 scroll={false}
                 onNavigate={() => setAuthMode("register")}
@@ -177,18 +199,18 @@ export default function AuthShell({ children }: AuthShellProps) {
                     : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] dark:text-[#fff0d2]/68 dark:hover:text-[#fff7e8]",
                 )}
               >
-                {t("registerTab")}
+                {fromCafe ? signup("authRegister") : t("registerTab")}
               </Link>
             </div>
           )}
 
           {children}
 
-          {isStandardAuth && (
+          {isStandardAuth && !fromCafe && (
             <p className="mt-4 text-center text-[13px] text-[var(--foreground-muted)] dark:text-[#fff0d2]/68">
               {isLogin ? t("noAccount") : t("hasAccount")}{" "}
               <Link
-                href={isLogin ? "/register" : "/login"}
+                href={authHref(isLogin ? "/register" : "/login")}
                 prefetch={true}
                 scroll={false}
                 onNavigate={() => setAuthMode(isLogin ? "register" : "login")}

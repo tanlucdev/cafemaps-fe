@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import type { Cafe } from "@/types/cafe";
 
 export type InstagramLink = {
@@ -25,7 +26,7 @@ export interface CafeDetailInfoProps {
   voted: boolean;
   loadingVote: boolean;
   directionsLabel: string;
-  onSave: () => void | Promise<void>;
+  onSave: (event: MouseEvent<HTMLButtonElement>) => void | Promise<void>;
   onVisited: () => void | Promise<void>;
   onVote: () => void | Promise<void>;
 }

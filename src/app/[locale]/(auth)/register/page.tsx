@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { createLocalizedMetadata, normalizeLocale } from "@/lib/metadata";
+import { cafeSignupPreviewEnabled, getCafeSignupReturnUrl } from "@/lib/cafe-signup-preview";
 import RegisterForm from "./RegisterForm";
 
 interface PageProps {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ returnUrl?: string | string[] }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -22,6 +24,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   });
 }
 
-export default function RegisterPage() {
-  return <RegisterForm />;
+export default async function RegisterPage({ searchParams }: PageProps) {
+  const returnUrl = cafeSignupPreviewEnabled
+    ? getCafeSignupReturnUrl((await searchParams).returnUrl)
+    : undefined;
+  return <RegisterForm returnUrl={returnUrl} />;
 }

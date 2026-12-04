@@ -79,9 +79,10 @@ export default function LoginForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-3.5">
       <div>
-        <label className={labelClassName}>{t("emailQuestion")}</label>
+        <label htmlFor="login-email" className={labelClassName}>{t("emailQuestion")}</label>
         <Input
           type="email"
+          id="login-email"
           {...register("email")}
           autoComplete="email"
           disabled={isPending}
@@ -98,7 +99,7 @@ export default function LoginForm() {
 
       <div>
         <div className="mb-1.5 flex items-baseline justify-between">
-          <label className="text-[13px] font-black text-[var(--foreground)] dark:text-[#fff0d2]">
+          <label htmlFor="login-password" className="text-[13px] font-black text-[var(--foreground)] dark:text-[#fff0d2]">
             {t("passwordQuestion")}
           </label>
           <Link
@@ -110,6 +111,7 @@ export default function LoginForm() {
         </div>
         <Input
           type={showPassword ? "text" : "password"}
+          id="login-password"
           {...register("password")}
           autoComplete="current-password"
           disabled={isPending}

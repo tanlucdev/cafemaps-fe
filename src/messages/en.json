@@ -1,4 +1,23 @@
 {
+  "cafeSignupPreview": {
+    "entryTitle": "Sign in to discover more",
+    "entryBody": "Explore more café photos and details within your available views. Signing up takes about 30 seconds.",
+    "benefitSaved": "Save cafés to find them again",
+    "benefitVisited": "Keep track of places you’ve visited",
+    "benefitReview": "Share your café experiences",
+    "gallery": "View photos",
+    "galleryTitle": "View café photos",
+    "menuTitle": "View the menu",
+    "saveTitle": "Save this café",
+    "galleryBody": "Create an account or sign in to view the photos.",
+    "menuBody": "Create an account or sign in to view the menu.",
+    "saveBody": "Create an account or sign in to save this café for later.",
+    "register": "Create a free account",
+    "login": "Sign in",
+    "authRegister": "Create an account",
+    "authNote": "You’ll return to this café after signing in.",
+    "backToCafe": "Back to café"
+  },
   "nav": {
     "mobileNavigation": "Mobile navigation",
     "more": "More",

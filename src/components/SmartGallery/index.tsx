@@ -1,78 +1,11 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Images, ZoomIn } from "lucide-react";
 import GalleryImage from "./GalleryImage";
 import GalleryLightbox from "./GalleryLightbox";
-import { useGallerySwipe } from "./useGallerySwipe";
-
-interface MobileMainImageProps {
-  images: string[];
-  activeIndex: number;
-  setActiveIndex: (i: number) => void;
-  orientations: string[];
-  objectPosition: (i: number) => string;
-  cafeName: string;
-  onOpen: (index: number, trigger: HTMLButtonElement) => void;
-}
-
-function MobileMainImage({
-  images,
-  activeIndex,
-  setActiveIndex,
-  orientations,
-  objectPosition,
-  cafeName,
-  onOpen,
-}: MobileMainImageProps) {
-  const t = useTranslations("gallery");
-  const swipe = useGallerySwipe((direction) => {
-    setActiveIndex((activeIndex + direction + images.length) % images.length);
-  });
-
-  const prevIndex = (activeIndex - 1 + images.length) % images.length;
-  const nextIndex = (activeIndex + 1) % images.length;
-  const preloadIndices = new Set([prevIndex, activeIndex, nextIndex]);
-  const orientation = orientations[activeIndex];
-  const frameClass = orientation === "square" ? "aspect-square" : orientation === "portrait" ? "aspect-4/5"
-    : orientation === "landscape" ? "aspect-video" : "aspect-4/3";
-
-  return (
-    <button
-      type="button"
-      aria-label={t("viewImageOf", { index: activeIndex + 1, cafeName })}
-      className={`relative block w-full touch-pan-y touch-pinch-zoom overflow-hidden rounded-2xl bg-(--background-secondary) select-none ${frameClass}`}
-      onClick={(event) => onOpen(activeIndex, event.currentTarget)}
-      {...swipe}
-    >
-      {images.map((src, i) => {
-        if (!preloadIndices.has(i)) return null;
-        const isActive = i === activeIndex;
-        const fit = orientations[i] === "portrait" ? "object-cover" : "object-scale-down";
-        return (
-          <GalleryImage
-            key={i}
-            src={src}
-            alt={`${cafeName} ${i + 1}`}
-            fill
-            sizes="100vw"
-            className={`${fit} transition-opacity duration-200 ${isActive ? "opacity-100" : "pointer-events-none opacity-0"}`}
-            style={fit === "object-cover" ? { objectPosition: objectPosition(i) } : undefined}
-            fetchPriority={isActive ? "high" : "low"}
-            cloudinaryPreset="gallery"
-            aria-hidden={!isActive}
-          />
-        );
-      })}
-      {images.length > 1 && (
-        <span className="absolute right-3 bottom-3 rounded-full bg-black/50 px-2 py-1 text-xs text-white">
-          {activeIndex + 1} / {images.length}
-        </span>
-      )}
-    </button>
-  );
-}
+import MobileMainImage from "./MobileMainImage";
 
 interface SmartGalleryProps {
   images: string[];
@@ -81,6 +14,11 @@ interface SmartGalleryProps {
   preferCover?: boolean;
   cafeName: string;
   footer?: ReactNode;
+  keepThumbnailRow?: boolean;
+  lockedLabel?: string;
+  pending?: boolean;
+  onLockedOpen?: (trigger: HTMLButtonElement) => void;
+  resumeOpen?: boolean;
 }
 
 export default function SmartGallery({
@@ -90,11 +28,23 @@ export default function SmartGallery({
   preferCover = false,
   cafeName,
   footer,
+  keepThumbnailRow,
+  lockedLabel,
+  pending,
+  onLockedOpen,
+  resumeOpen,
 }: SmartGalleryProps) {
   const t = useTranslations("gallery");
   const [selectedIndex, setActiveIndex] = useState<number | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const gallery = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!resumeOpen) return;
+    trigger.current = Array.from(gallery.current?.querySelectorAll("button") ?? [])
+      .find((button) => button.getClientRects().length > 0) ?? null;
+    setLightboxIndex(0);
+  }, [resumeOpen]);
   // Legacy writes could append orientation labels to an incomplete array.
   const mobileOrientations = orientations.length === images.length ? orientations : [];
   const preferredOrientation = mobileOrientations.includes("square") ? "square" : "portrait";
@@ -106,6 +56,7 @@ export default function SmartGallery({
     i === 0 ? `${coverImageCrop?.x ?? 50}% ${coverImageCrop?.y ?? 50}%` : isPortrait(i) ? "center 42%" : "center";
 
   function openLightbox(index: number, button: HTMLButtonElement) {
+    if (onLockedOpen) return onLockedOpen(button);
     trigger.current = button;
     setLightboxIndex(index);
   }
@@ -127,6 +78,7 @@ export default function SmartGallery({
       <button
         key={`${url}-${index}`}
         type="button"
+        disabled={pending}
         onClick={(event) => openLightbox(index, event.currentTarget)}
         aria-label={t("viewImageOf", { index: index + 1, cafeName })}
         className={`group relative overflow-hidden bg-(--background-secondary) ${className}`}
@@ -164,15 +116,20 @@ export default function SmartGallery({
         objectPosition={objectPosition}
         cafeName={cafeName}
         onOpen={openLightbox}
+        pending={pending}
       />
 
-      {images.length > 1 && (
+      {(images.length > 1 || keepThumbnailRow) && (
         <div className="scrollbar-hide mt-3 flex gap-2 overflow-x-auto px-0.5 pb-1">
           {images.map((url, i) => (
             <button
               key={`${url}-${i}`}
               type="button"
-              onClick={() => setActiveIndex(i)}
+              disabled={pending}
+              onClick={(event) => {
+                if (onLockedOpen) onLockedOpen(event.currentTarget);
+                else setActiveIndex(i);
+              }}
               aria-label={t("viewImage", { index: i + 1 })}
               aria-current={i === activeIndex ? "true" : undefined}
               className={`shrink-0 rounded-xl transition-all ${
@@ -254,17 +211,18 @@ export default function SmartGallery({
   }
 
   return (
-    <>
+    <div ref={gallery}>
       {mobileGallery}
       {desktopGallery}
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 px-2">
         <button
           type="button"
+          disabled={pending}
           onClick={(event) => openLightbox(0, event.currentTarget)}
           className="hover:text-accent min-h-11 hidden items-center gap-2 text-xs font-medium text-(--foreground-muted) transition-colors md:inline-flex"
         >
           <Images size={16} />
-          {t("viewAll", { count: images.length })}
+          {lockedLabel ?? t("viewAll", { count: images.length })}
         </button>
         {footer}
       </div>
@@ -281,6 +239,6 @@ export default function SmartGallery({
         objectPosition={objectPosition}
         trigger={trigger}
       />
-    </>
+    </div>
   );
 }
