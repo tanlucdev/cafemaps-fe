@@ -31,7 +31,7 @@ interface CafeDetailContentProps {
   locale: string;
   aboveReviews?: ReactNode;
   photosPending: boolean;
-  signupPreview?: { locked?: boolean; pending?: boolean; hasMenu?: boolean; action?: CafeSignupAction };
+  signupPreview?: { locked?: boolean; pending?: boolean; hasMenu?: boolean; action?: CafeSignupAction; onContinue?: () => void; inviteOnEntry?: boolean };
 }
 export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPending, signupPreview }: CafeDetailContentProps) {
   useFeedbackCafeId(cafe.id);
@@ -44,7 +44,7 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPe
   const inviteTrigger = useRef<HTMLButtonElement>(null);
   const entryShown = useRef(false);
   useEffect(() => {
-    if (!locked || signupPreview?.pending || entryShown.current) return;
+    if (!signupPreview?.inviteOnEntry || entryShown.current) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const timeout = setTimeout(() => showInvite(), 5000);
@@ -71,7 +71,7 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPe
       cover.onload = null;
       cover.onerror = null;
     };
-  }, [locked, signupPreview?.pending, cafe.coverImage]);
+  }, [signupPreview?.inviteOnEntry, cafe.coverImage]);
   function openInvite(action: CafeSignupAction, trigger: HTMLButtonElement) {
     entryShown.current = true;
     inviteTrigger.current = trigger;
@@ -239,7 +239,7 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPe
         <CafeDetailGallery
           cafe={cafe}
           photosPending={photosPending}
-          signupPreview={signupPreview}
+          signupPreview={locked ? signupPreview : undefined}
           onGalleryOpen={locked ? (trigger) => openInvite("gallery", trigger) : undefined}
           showMenu={locked ? Boolean(signupPreview?.hasMenu) : menuImages.length > 0}
           onMenuOpen={(trigger) => locked ? openInvite("menu", trigger) : setMenuOpen(true)}
@@ -275,7 +275,7 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPe
           menuImages={menuImages}
         />
       )}
-      {locked && invite && <CafeSignupInvite {...invite} slug={cafe.slug} onClose={() => setInvite({ ...invite, open: false })} trigger={inviteTrigger} />}
+      {invite && <CafeSignupInvite {...invite} onContinue={signupPreview?.onContinue} slug={cafe.slug} onClose={() => setInvite({ ...invite, open: false })} trigger={inviteTrigger} />}
       <SaveToFolderModal
         open={Boolean(pickerToken)}
         focusOnOpen={resumeAction === "save"}

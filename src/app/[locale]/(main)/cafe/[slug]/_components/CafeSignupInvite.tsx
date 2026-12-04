@@ -14,12 +14,14 @@ export default function CafeSignupInvite({
   open,
   action,
   onClose,
+  onContinue,
   trigger,
   slug,
 }: {
   open: boolean;
   action: CafeSignupAction;
   onClose: () => void;
+  onContinue?: () => void;
   trigger: RefObject<HTMLButtonElement | null>;
   slug: string;
 }) {
@@ -86,7 +88,7 @@ export default function CafeSignupInvite({
             {t("login")}
           </Link>
         </p>
-        <Dialog.Close render={<Button variant="ghost" className="mx-auto flex min-h-11 rounded-full px-4 text-(--foreground-muted)" type="button" />}>
+        <Dialog.Close onClick={onContinue} render={<Button variant="ghost" className="mx-auto flex min-h-11 rounded-full px-4 text-(--foreground-muted)" type="button" />}>
           {cafe("paymentLater")}
         </Dialog.Close>
       </CafePlusDialogFrame>

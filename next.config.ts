@@ -3,23 +3,14 @@ import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-b
 import createNextIntlPlugin from "next-intl/plugin";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cafeSignupPreviewEnabled, cafeSignupPreviewSlug } from "./src/lib/cafe-signup-preview";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const DEFAULT_BACKEND_URL = "https://cafe-finder-be.onrender.com/api";
 const API_URL = process.env.API_URL ?? DEFAULT_BACKEND_URL;
-if (
-  cafeSignupPreviewEnabled &&
-  !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/api$/.test(API_URL) &&
-  !(API_URL === DEFAULT_BACKEND_URL && cafeSignupPreviewSlug !== "hem-nang-demo")
-) {
-  throw new Error("Use the loopback fixture or select a live cafe for the Cafe Maps signup preview.");
-}
 const PROJECT_ROOT = path.dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
-  ...(cafeSignupPreviewEnabled && { devIndicators: false }),
   outputFileTracingRoot: PROJECT_ROOT,
   // Google requires canonical links in the HTML head. Preserve Next.js defaults.
   htmlLimitedBots: new RegExp(`Googlebot|${HTML_LIMITED_BOT_UA_RE.source}`, HTML_LIMITED_BOT_UA_RE.flags),
