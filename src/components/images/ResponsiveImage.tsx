@@ -34,7 +34,7 @@ function ImageWithFallback({ src, alt, variant, onError, ...props }: Props) {
 
   // Next Image omits srcset when unoptimized. Let the browser pick the card width.
   return (
-    <picture>
+    <picture className={props.fill ? "absolute inset-0" : undefined}>
       {!failed && (
         <source srcSet={`${candidate} 480w, ${r2ImageUrl(src, "gallery")} 960w`} sizes={props.sizes} />
       )}
