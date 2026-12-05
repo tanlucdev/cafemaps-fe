@@ -50,6 +50,8 @@
     "menu": "Menu",
     "profile": "Profile",
     "themeToDark": "Switch to dark mode",
+    "collaboration": "Partner with us",
+    "collaborationHint": "Create something good for the coffee community",
     "themeToLight": "Switch to light mode"
   },
   "donate": {
@@ -1692,5 +1694,57 @@
       "filteredTitle": "No plans match just yet.",
       "filteredDescription": "Try another date, area, or fewer filters. Or start a coffee plan of your own."
     }
+  },
+  "collaboration": {
+    "eyebrow": "Partner with Cafe Maps",
+    "title": "Partner with Cafe Maps",
+    "headline": "Make the city",
+    "headlineAccent": "more worth visiting",
+    "description": "Cafe Maps helps people discover cafés across Ho Chi Minh City. If you run a café or represent a brand looking to grow its presence, we would love to collaborate and bring your story closer to the coffee community.",
+    "primaryCta": "Start a conversation",
+    "secondaryCta": "Suggest a café",
+    "benefitsEyebrow": "Shared value",
+    "benefitsTitle": "One partnership, many good things",
+    "benefits": {
+      "reach": {
+        "title": "Reach the right people",
+        "body": "Bring your café closer to people who are actively looking for the right experience."
+      },
+      "story": {
+        "title": "Tell your story",
+        "body": "Create warm, honest content that keeps your brand’s personality at the center."
+      },
+      "community": {
+        "title": "Build community",
+        "body": "Help shape a useful, thoughtful café map that keeps getting better."
+      }
+    },
+    "stepsEyebrow": "A simple start",
+    "stepsTitle": "From a hello to something shared",
+    "steps": {
+      "share": {
+        "title": "Share an idea",
+        "body": "Tell us who you are and what you would like to make together."
+      },
+      "connect": {
+        "title": "Talk it through",
+        "body": "We’ll reply, learn your goals, and find the right shape for the collaboration."
+      },
+      "grow": {
+        "title": "Grow together",
+        "body": "Turn the idea into something useful for your café and the community."
+      }
+    },
+    "form": {
+      "title": "Tell us about your idea",
+      "description": "Leave your email and your idea. We’ll get in touch to talk it through.",
+      "email": "Contact email",
+      "message": "Your collaboration idea",
+      "submit": "Send message",
+      "sending": "Sending...",
+      "success": "Thank you! We’ve received your message.",
+      "error": "Could not send your message. Please try again."
+    },
+    "closing": "Every thoughtful idea is welcome — even if you are not sure where to start."
   }
 }

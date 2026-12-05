@@ -50,6 +50,8 @@
     "menu": "Menu",
     "profile": "Cá nhân",
     "themeToDark": "Chuyển sang giao diện tối",
+    "collaboration": "Hợp tác",
+    "collaborationHint": "Cùng tạo điều tốt đẹp cho cộng đồng cà phê",
     "themeToLight": "Chuyển sang giao diện sáng"
   },
   "donate": {
@@ -1820,5 +1822,57 @@
       "filteredTitle": "Chưa có chiếc hẹn hợp gu.",
       "filteredDescription": "Thử đổi ngày, khu vực hoặc bớt bộ lọc. Bạn cũng có thể tự tạo một chiếc hẹn theo ý mình."
     }
+  },
+  "collaboration": {
+    "eyebrow": "Hợp tác cùng Cafe Maps",
+    "title": "Hợp tác cùng Cafe Maps",
+    "headline": "Cùng nhau làm thành phố",
+    "headlineAccent": "đáng ghé hơn",
+    "description": "Cafe Maps giúp khách hàng dễ dàng tìm kiếm quán cà phê tại TP. Hồ Chí Minh. Nếu bạn là chủ quán hoặc nhãn hàng muốn quảng bá thương hiệu, chúng mình sẵn sàng hợp tác để đưa câu chuyện của bạn đến gần hơn với cộng đồng yêu cà phê.",
+    "primaryCta": "Bắt đầu trò chuyện",
+    "secondaryCta": "Đề xuất một quán",
+    "benefitsEyebrow": "Giá trị chung",
+    "benefitsTitle": "Một lần hợp tác, nhiều điều tốt đẹp",
+    "benefits": {
+      "reach": {
+        "title": "Tiếp cận đúng người",
+        "body": "Đưa quán của bạn đến gần hơn với những người đang thật sự tìm kiếm trải nghiệm phù hợp."
+      },
+      "story": {
+        "title": "Kể câu chuyện riêng",
+        "body": "Cùng tạo nội dung gần gũi, chân thật và giữ được chất riêng của thương hiệu."
+      },
+      "community": {
+        "title": "Gần cộng đồng hơn",
+        "body": "Góp phần xây dựng bản đồ cà phê hữu ích, tử tế và luôn được cập nhật."
+      }
+    },
+    "stepsEyebrow": "Bắt đầu thật đơn giản",
+    "stepsTitle": "Từ một lời chào đến một hành trình chung",
+    "steps": {
+      "share": {
+        "title": "Chia sẻ ý tưởng",
+        "body": "Chia sẻ với chúng mình về bạn và điều bạn muốn cùng làm."
+      },
+      "connect": {
+        "title": "Cùng trao đổi",
+        "body": "Mình sẽ phản hồi để hiểu mục tiêu và tìm cách phù hợp nhất."
+      },
+      "grow": {
+        "title": "Cùng phát triển",
+        "body": "Bắt tay thực hiện những điều có ích cho quán và cộng đồng."
+      }
+    },
+    "form": {
+      "title": "Kể chúng mình nghe nhé",
+      "description": "Để lại email và ý tưởng của bạn. Chúng mình sẽ liên hệ để cùng trao đổi.",
+      "email": "Email liên hệ",
+      "message": "Ý tưởng hợp tác",
+      "submit": "Gửi lời nhắn",
+      "sending": "Đang gửi...",
+      "success": "Cảm ơn bạn! Chúng mình đã nhận được lời nhắn.",
+      "error": "Chưa gửi được lời nhắn. Vui lòng thử lại nhé."
+    },
+    "closing": "Mọi ý tưởng tử tế đều được chào đón — kể cả khi bạn chưa biết bắt đầu từ đâu."
   }
 }

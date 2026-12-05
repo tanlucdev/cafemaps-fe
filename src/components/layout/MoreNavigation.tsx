@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
-import { ArrowUpRight, CalendarDays, ChevronDown, Ellipsis, MapPin, PenLine, UserRound, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChevronDown, Ellipsis, Handshake, MapPin, PenLine, UserRound, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 import NavigationFeedback from "@/components/layout/NavigationFeedback";
@@ -43,6 +43,7 @@ export default function MoreNavigation({ meetupEnabled, mobile = false }: {
     ...(!mobile && meetupEnabled ? [{ href: "/coffee-meetups", label: t("moreMeetups"), description: t("moreMeetupsHint"), icon: CalendarDays }] : []),
     { href: "/map", label: tf("map"), description: t(guest ? "moreMapGuestHint" : "moreMapHint"), icon: MapPin },
     { href: "/contribute", label: t("moreContribute"), description: t("moreContributeHint"), icon: PenLine },
+    { href: "/collaboration", label: t("collaboration"), description: t("collaborationHint"), icon: Handshake },
     ...(!mobile && guest ? [profile] : []),
   ];
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
