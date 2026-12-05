@@ -25,6 +25,7 @@ export default function CafeDetailGallery({
   onMenuOpen: (trigger: HTMLButtonElement) => void;
 }) {
   const t = useTranslations("cafe");
+  const nav = useTranslations("nav");
   const signup = useTranslations("cafeSignupPreview");
   const reduceMotion = usePrefersReducedMotion() || Boolean(signupPreview);
   const { scrollYProgress } = useScroll();
@@ -85,7 +86,7 @@ export default function CafeDetailGallery({
             className={`inline-flex ${signupPreview ? "h-11 touch-manipulation" : "h-9"} cursor-pointer items-center gap-2 rounded-full border border-[var(--border)] bg-white/70 px-3.5 text-sm font-bold text-[var(--foreground-muted)] shadow-[var(--shadow-sm)] backdrop-blur-md transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] dark:bg-[var(--card)]/72`}
           >
             <BookOpen size={15} aria-hidden="true" />
-            Menu
+            {nav("menu")}
           </motion.button>
         </div>
       )}

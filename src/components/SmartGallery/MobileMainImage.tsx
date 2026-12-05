@@ -57,7 +57,7 @@ export default function MobileMainImage({
       <GalleryImage
         key={`${activeIndex}:${images[activeIndex]}`}
         src={images[activeIndex]}
-        alt={`${cafeName} ${activeIndex + 1}`}
+        alt={t("imageOf", { index: activeIndex + 1, cafeName })}
         fill
         sizes="100vw"
         className={orientation === "portrait" ? "object-cover" : "object-scale-down"}

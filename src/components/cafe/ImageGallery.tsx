@@ -16,8 +16,9 @@ interface ImageGalleryProps {
 const THUMB_VISIBLE = 4;
 const centered = () => "center";
 
-export default function ImageGallery({ images, altPrefix = "Ảnh quán" }: ImageGalleryProps) {
+export default function ImageGallery({ images, altPrefix }: ImageGalleryProps) {
   const t = useTranslations("gallery");
+  const cafeName = altPrefix ?? t("cafePhoto");
   const [selected, setActive] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -33,7 +34,7 @@ export default function ImageGallery({ images, altPrefix = "Ảnh quán" }: Imag
   if (count === 0) {
     return (
       <div className="flex aspect-3/2 items-center justify-center rounded-2xl bg-(--background-secondary) lg:aspect-video">
-        <span className="text-sm text-(--foreground-muted)">Chưa có ảnh</span>
+        <span className="text-sm text-(--foreground-muted)">{t("empty")}</span>
       </div>
     );
   }
@@ -49,7 +50,7 @@ export default function ImageGallery({ images, altPrefix = "Ảnh quán" }: Imag
     <>
       <button
         type="button"
-        aria-label={t("viewImageOf", { index: active + 1, cafeName: altPrefix })}
+        aria-label={t("viewImageOf", { index: active + 1, cafeName })}
         onClick={(event) => openLightbox(event.currentTarget)}
         onKeyDown={(event) => {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -62,7 +63,7 @@ export default function ImageGallery({ images, altPrefix = "Ảnh quán" }: Imag
         <GalleryImage
           key={`${active}:${images[active]}`}
           src={images[active]}
-          alt={`${altPrefix} ${active + 1}`}
+          alt={t("imageOf", { index: active + 1, cafeName })}
           fill
           sizes="(max-width: 768px) 100vw, 900px"
           className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.02]"
@@ -96,7 +97,7 @@ export default function ImageGallery({ images, altPrefix = "Ảnh quán" }: Imag
             >
               <GalleryImage
                 src={src}
-                alt={`${altPrefix} thumbnail ${i + 1}`}
+                alt=""
                 fill
                 sizes="72px"
                 className="object-cover"
@@ -137,7 +138,7 @@ export default function ImageGallery({ images, altPrefix = "Ảnh quán" }: Imag
           setActive(i);
           setLightboxIndex(null);
         }}
-        cafeName={altPrefix}
+        cafeName={cafeName}
         objectPosition={centered}
         trigger={trigger}
       />

@@ -54,7 +54,7 @@ function createCafeJsonLd(
       "@type": "PostalAddress",
       streetAddress: cafe.address,
       addressLocality: cafe.district,
-      addressRegion: "TP.HCM",
+      addressRegion: locale === "en" ? "Ho Chi Minh City" : "TP.HCM",
       addressCountry: "VN",
     },
     ...(cafe.openingTime &&

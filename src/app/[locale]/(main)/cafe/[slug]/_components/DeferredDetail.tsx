@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { getSimilarCafes } from "@/apis/chains";
 import CafeCard from "@/components/cafe/CafeCard";
+import { VIBE_TRANSLATION_KEYS } from "@/lib/cafe-labels";
 import type { SimilarCafe } from "@/types/cafe";
 
 export function NearViewport({ children }: { children: ReactNode }) {
@@ -22,6 +24,8 @@ export function NearViewport({ children }: { children: ReactNode }) {
 }
 
 export function SimilarCafes({ slug, locale }: { slug: string; locale: string }) {
+  const t = useTranslations("cafe.detail");
+  const vibes = useTranslations("filters.vibes");
   const [similar, setSimilar] = useState<SimilarCafe[]>([]);
   useEffect(() => {
     const controller = new AbortController();
@@ -31,19 +35,23 @@ export function SimilarCafes({ slug, locale }: { slug: string; locale: string })
   if (!similar.length) return null;
   return (
     <section className="mx-auto mt-8 w-full max-w-full">
-      <h2 className="mb-4 text-2xl font-black">{locale === "vi" ? "Gợi ý cùng vibe" : "Similar vibe"}</h2>
+      <h2 className="mb-4 text-2xl font-black">{t("similarVibe")}</h2>
       <div className="similar-marquee" tabIndex={0}>
         <div className="similar-marquee-track flex flex-nowrap">
           {[false, true].map((duplicate) => (
             <div key={String(duplicate)} className="similar-marquee-group" aria-hidden={duplicate || undefined} inert={duplicate || undefined}>
-              {similar.map((item, index) => (
-                <div key={item.cafe.id} className="similar-marquee-card">
-                  <CafeCard cafe={item.cafe} locale={locale} index={index} mobileCompact />
-                  <p className="mt-2 text-xs font-bold text-[var(--foreground-muted)]">
-                    {locale === "vi" ? `Cùng vibe ${item.matchedVibe}` : `Same vibe: ${item.matchedVibe}`}
-                  </p>
-                </div>
-              ))}
+              {similar.map(({ cafe, matchedVibe }, index) => {
+                const key = VIBE_TRANSLATION_KEYS[matchedVibe];
+                const vibe = locale === "en" && key && vibes.has(key) ? vibes(key) : matchedVibe;
+                return (
+                  <div key={cafe.id} className="similar-marquee-card">
+                    <CafeCard cafe={cafe} locale={locale} index={index} mobileCompact />
+                    <p className="mt-2 text-xs font-bold text-[var(--foreground-muted)]">
+                      {t("matchedVibe", { vibe })}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>

@@ -85,7 +85,7 @@ export default function SmartGallery({
       >
         <GalleryImage
           src={url}
-          alt={`${cafeName} ${index + 1}`}
+          alt={t("imageOf", { index: index + 1, cafeName })}
           fill
           sizes={sizes}
           className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
@@ -147,7 +147,7 @@ export default function SmartGallery({
               <span className="block h-full w-full overflow-hidden" style={{ borderRadius: "8px" }}>
                 <GalleryImage
                   src={url}
-                  alt={`${cafeName} thumbnail ${i + 1}`}
+                  alt=""
                   width={60}
                   height={44}
                   sizes="60px"

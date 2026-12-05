@@ -379,6 +379,9 @@
       "seeFullHours": "Xem giờ cả tuần",
       "collapseHours": "Thu gọn",
       "similarCafes": "Quán tương tự gần đây",
+      "similarVibe": "Gợi ý cùng vibe",
+      "matchedVibe": "Cùng vibe {vibe}",
+      "ratingStars": "{rating} sao",
       "goNow": "Đi thôi",
       "viewOnMap": "Xem bản đồ",
       "distanceAway": "~{km}km",
@@ -1512,6 +1515,8 @@
     "description": "Trang bạn tìm kiếm không tồn tại hoặc đã bị xoá."
   },
   "gallery": {
+    "cafePhoto": "Ảnh quán",
+    "empty": "Chưa có ảnh",
     "imageOf": "Ảnh {index} của {cafeName}",
     "viewImageOf": "Xem ảnh {index} của {cafeName}",
     "viewImage": "Xem ảnh {index}",
@@ -1521,7 +1526,11 @@
     "previous": "Ảnh trước",
     "next": "Ảnh sau",
     "goTo": "Chuyển tới ảnh {index}",
-    "loadFailed": "Không tải được ảnh này."
+    "loadFailed": "Không tải được ảnh này.",
+    "menuImage": "Menu của {cafeName}, trang {index}",
+    "menuPage": "Trang menu {index}",
+    "previousMenuPage": "Trang menu trước",
+    "nextMenuPage": "Trang menu sau"
   },
   "chains": {
     "title": "Khám phá chuỗi cà phê",
