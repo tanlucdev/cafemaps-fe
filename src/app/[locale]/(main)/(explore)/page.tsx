@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { getCafeDistricts, getCafesWithMeta } from "@/apis/cafes";
-import { getRecentlyViewed, type RecentlyViewedCafe } from "@/apis/recently-viewed";
+import { getCafeDistricts, getCafesWithMeta, READ_REVALIDATE_SECONDS } from "@/apis/cafes";
 import { createLocalizedMetadata } from "@/lib/metadata";
-import { filterFromSearchParams, sortFromSearchParams } from "@/lib/search-state";
+import { filterFromSearchParams, hasActiveSearchFilters, sortFromSearchParams } from "@/lib/search-state";
 import { createHomeJsonLd } from "@/lib/structured-data";
 import { stringifyJsonLd } from "@/lib/json-ld";
 import { routing } from "@/i18n/routing";
@@ -75,11 +74,9 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
   const jsonLd = createHomeJsonLd(normalizedLocale);
   let initialData: (Awaited<ReturnType<typeof getCafesWithMeta>> & { districts: string[] }) | null =
     null;
-  const recentlyViewedPromise: Promise<RecentlyViewedCafe[]> = accessToken
-    ? withHomeSsrTimeout(() => getRecentlyViewed(accessToken, normalizedLocale, 3), 1500).catch(
-        () => [],
-      )
-    : Promise.resolve([]);
+  // ponytail: cache default guest discovery only. Extend to bounded filter keys if usage warrants it.
+  const cacheGuestHome = !accessToken && initialFilter.page === 1 &&
+    initialFilter.sort === "popular" && !hasActiveSearchFilters(initialFilter);
 
   if (!initialFilter.nearMe) {
     try {
@@ -90,6 +87,11 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
             getCafesWithMeta(initialFilter, locale, {
               fallback: false,
               headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+              ...(cacheGuestHome ? {
+                cache: "force-cache" as const,
+                credentials: "omit" as const,
+                next: { revalidate: READ_REVALIDATE_SECONDS, tags: ["cafes"] },
+              } : {}),
             }),
             getCafeDistricts(locale, { fallback: false }),
           ]),
@@ -101,7 +103,6 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
       initialData = null;
     }
   }
-  const recentlyViewed = await recentlyViewedPromise;
 
   return (
     <>
@@ -119,7 +120,6 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
           initialData ? Boolean(accessToken && !initialData.meta.discovery) : undefined
         }
         deferData={!initialData}
-        recentlyViewed={recentlyViewed}
       >
         <Suspense fallback={<ChainsSectionLoading locale={locale} />}>
           <ChainsSection locale={locale} />

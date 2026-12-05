@@ -1,10 +1,9 @@
-import Image from "next/image";
 import { ArrowRight, Coffee, MapPin } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { getChains } from "@/apis/chains";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Link } from "@/i18n/navigation";
-import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
+import ResponsiveImage from "@/components/images/ResponsiveImage";
 
 const limit = 3;
 const panelClass =
@@ -67,8 +66,9 @@ export default async function ChainsSection({ locale }: { locale: string }) {
             >
               <span className="relative grid aspect-[16/9] w-full place-items-center overflow-hidden rounded-[14px] bg-[var(--accent-light)] text-[var(--accent)] sm:aspect-[16/7]">
                 {chain.coverImage ? (
-                  <Image
-                    src={cloudinaryImageUrl(chain.coverImage, "card")}
+                  <ResponsiveImage
+                    src={chain.coverImage}
+                    variant="card"
                     alt=""
                     fill
                     sizes="(max-width: 639px) 220px, (max-width: 1280px) 33vw, 400px"

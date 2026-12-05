@@ -1,177 +1,147 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import Image from "next/image";
-import { X, ZoomIn } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
-import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
+import { useRef, useState } from "react";
+import { ZoomIn } from "lucide-react";
+import { useTranslations } from "next-intl";
+import GalleryImage from "@/components/SmartGallery/GalleryImage";
+import GalleryLightbox from "@/components/SmartGallery/GalleryLightbox";
+import { preloadAdjacent } from "@/components/SmartGallery/preloadAdjacent";
+import { useGallerySwipe } from "@/components/SmartGallery/useGallerySwipe";
 
 interface ImageGalleryProps {
   images: string[];
   altPrefix?: string;
 }
 
-export default function ImageGallery({ images, altPrefix = "Ảnh quán" }: ImageGalleryProps) {
-  const [active, setActive] = useState(0);
-  const [lightbox, setLightbox] = useState(false);
+const THUMB_VISIBLE = 4;
+const centered = () => "center";
 
-  const openLightbox = useCallback(() => setLightbox(true), []);
-  const closeLightbox = useCallback(() => setLightbox(false), []);
+export default function ImageGallery({ images, altPrefix }: ImageGalleryProps) {
+  const t = useTranslations("gallery");
+  const cafeName = altPrefix ?? t("cafePhoto");
+  const [selected, setActive] = useState(0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const count = images.length;
+  const active = Math.min(selected, count - 1);
 
-  if (!images || images.length === 0) {
+  function move(direction: -1 | 1) {
+    if (count > 1) setActive((active + direction + count) % count);
+  }
+
+  const swipe = useGallerySwipe(move);
+
+  if (count === 0) {
     return (
       <div className="flex aspect-3/2 items-center justify-center rounded-2xl bg-(--background-secondary) lg:aspect-video">
-        <span className="text-sm text-(--foreground-muted)">Chưa có ảnh</span>
+        <span className="text-sm text-(--foreground-muted)">{t("empty")}</span>
       </div>
     );
   }
 
-  const THUMB_VISIBLE = 4;
-  const extraCount = images.length - THUMB_VISIBLE;
+  function openLightbox(button: HTMLButtonElement) {
+    trigger.current = button;
+    setLightboxIndex(active);
+  }
+
+  const extraCount = count - THUMB_VISIBLE;
 
   return (
     <>
-      {/* Main image */}
-      <div
-        className="group relative aspect-3/2 cursor-zoom-in overflow-hidden rounded-2xl bg-(--background-secondary) lg:aspect-video"
-        onClick={openLightbox}
+      <button
+        type="button"
+        aria-label={t("viewImageOf", { index: active + 1, cafeName })}
+        onClick={(event) => openLightbox(event.currentTarget)}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          move(event.key === "ArrowLeft" ? -1 : 1);
+        }}
+        className="group relative block aspect-3/2 w-full cursor-zoom-in touch-pan-y touch-pinch-zoom overflow-hidden rounded-2xl bg-(--background-secondary) lg:aspect-video"
+        {...swipe}
       >
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={active}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="absolute inset-0"
-          >
-            <Image
-              src={cloudinaryImageUrl(images[active], "gallery")}
-              alt={`${altPrefix} ${active + 1}`}
-              fill
-              sizes="(max-width: 768px) 100vw, 900px"
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-              priority={active === 0}
-              quality={90}
-            />
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Zoom hint */}
-        <div className="absolute top-3 right-3 rounded-lg bg-black/30 p-2 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
+        <GalleryImage
+          key={`${active}:${images[active]}`}
+          src={images[active]}
+          alt={t("imageOf", { index: active + 1, cafeName })}
+          fill
+          sizes="(max-width: 768px) 100vw, 900px"
+          className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.02]"
+          loading="eager"
+          fetchPriority="high"
+          variant="gallery"
+          onLoad={(event) => preloadAdjacent(images, active, "gallery", event.currentTarget.currentSrc)}
+        />
+        <span className="absolute top-3 right-3 rounded-lg bg-black/30 p-2 opacity-0 backdrop-blur-sm motion-safe:transition-opacity group-hover:opacity-100">
           <ZoomIn size={16} className="text-white" />
-        </div>
-
-        {/* Image count badge */}
-        {images.length > 1 && (
+        </span>
+        {count > 1 && (
           <span className="absolute right-3 bottom-3 rounded-lg bg-black/40 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
-            {active + 1} / {images.length}
+            {active + 1} / {count}
           </span>
         )}
-      </div>
+      </button>
 
-      {/* Thumbnail strip — only if 2+ images */}
-      {images.length > 1 && (
-        <div className="mt-3 flex gap-2">
+      {count > 1 && (
+        <div className="flex gap-2 overflow-x-auto p-0.5 mt-3">
           {images.slice(0, THUMB_VISIBLE).map((src, i) => (
             <button
-              key={i}
+              key={`${i}:${src}`}
+              type="button"
               onClick={() => setActive(i)}
-              className={[
-                "relative aspect-square w-18 shrink-0 overflow-hidden rounded-xl transition-all duration-200 lg:aspect-[90/68] lg:w-[90px]",
-                active === i ? "ring-accent ring-2 ring-offset-2" : "opacity-60 hover:opacity-90",
-              ].join(" ")}
+              aria-label={t("viewImage", { index: i + 1 })}
+              aria-current={active === i ? "true" : undefined}
+              className={`relative aspect-square w-18 shrink-0 overflow-hidden rounded-xl motion-safe:transition-opacity lg:aspect-[90/68] lg:w-[90px] ${
+                active === i ? "ring-accent ring-2 ring-inset" : "opacity-60 hover:opacity-90"
+              }`}
             >
-              <Image
-                src={cloudinaryImageUrl(src, "thumb")}
-                alt={`${altPrefix} thumbnail ${i + 1}`}
+              <GalleryImage
+                src={src}
+                alt=""
                 fill
                 sizes="72px"
                 className="object-cover"
-                quality={85}
+                variant="thumb"
+                viewportOnly
               />
             </button>
           ))}
-
-          {/* "+N more" button */}
           {extraCount > 0 && (
             <button
-              onClick={openLightbox}
-              className="border-border relative flex aspect-square w-18 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-(--background-secondary) transition-colors hover:bg-(--accent-light) lg:aspect-[90/68] lg:w-[90px]"
+              type="button"
+              onClick={(event) => openLightbox(event.currentTarget)}
+              aria-label={t("viewAll", { count })}
+              className="border-border relative grid aspect-square w-18 shrink-0 place-items-center overflow-hidden rounded-xl border bg-(--background-secondary) hover:bg-(--accent-light) lg:aspect-[90/68] lg:w-[90px]"
             >
-              <Image
-                src={cloudinaryImageUrl(images[THUMB_VISIBLE], "thumb")}
-                alt={`${altPrefix} thumbnail ${THUMB_VISIBLE + 1}`}
-                fill
-                sizes="72px"
-                className="object-cover opacity-40"
-                quality={85}
-              />
-              <span className="text-foreground relative z-10 text-xs font-semibold">
-                +{extraCount}
+              <span className="absolute inset-0">
+                <GalleryImage
+                  src={images[THUMB_VISIBLE]}
+                  alt=""
+                  fill
+                  sizes="72px"
+                  className="object-cover opacity-40"
+                  variant="thumb"
+                  viewportOnly
+                />
               </span>
+              <span className="text-foreground relative text-xs font-semibold">+{extraCount}</span>
             </button>
           )}
         </div>
       )}
 
-      {/* Lightbox */}
-      <AnimatePresence>
-        {lightbox && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex flex-col bg-black/95"
-            onClick={closeLightbox}
-          >
-            <div className="flex justify-end p-4">
-              <button
-                onClick={closeLightbox}
-                className="rounded-full bg-white/10 p-2 transition-colors hover:bg-white/20"
-              >
-                <X size={20} className="text-white" />
-              </button>
-            </div>
-
-            <div className="relative mx-4 mb-4 flex-1" onClick={(e) => e.stopPropagation()}>
-              <Image
-                src={cloudinaryImageUrl(images[active], "lightbox")}
-                alt={`${altPrefix} ${active + 1}`}
-                fill
-                sizes="100vw"
-                className="object-contain"
-              />
-            </div>
-
-            {images.length > 1 && (
-              <div
-                className="flex justify-center gap-2 overflow-x-auto px-4 pb-4"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {images.map((src, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setActive(i)}
-                    className={[
-                      "relative aspect-square w-14 shrink-0 overflow-hidden rounded-lg transition-all",
-                      active === i ? "ring-2 ring-white" : "opacity-50 hover:opacity-80",
-                    ].join(" ")}
-                  >
-                    <Image
-                      src={cloudinaryImageUrl(src, "thumb")}
-                      alt={`${altPrefix} thumbnail ${i + 1}`}
-                      fill
-                      sizes="56px"
-                      className="object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <GalleryLightbox
+        images={images}
+        index={lightboxIndex === null ? null : Math.min(lightboxIndex, count - 1)}
+        setIndex={setLightboxIndex}
+        onClose={(i) => {
+          setActive(i);
+          setLightboxIndex(null);
+        }}
+        cafeName={cafeName}
+        objectPosition={centered}
+        trigger={trigger}
+      />
     </>
   );
 }

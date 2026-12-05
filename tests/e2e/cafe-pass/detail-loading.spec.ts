@@ -54,8 +54,10 @@ test("Explore confirms a cold cafe click before RSC arrives", async ({ page }) =
   }
 });
 
-test("mobile shows a skeleton, renders detail before the write returns, then reopens from memory", { tag: "@iphone" }, async ({ page, isMobile }) => {
+test("mobile warms the preview without showing it before access is confirmed", { tag: "@iphone" }, async ({ page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  const detailBack = page.getByRole("article").getByRole("button", { name: "Quay lại", exact: true });
+  const loading = page.locator("main").getByRole("status", { name: "Đang tải...", exact: true });
   let quotaReads = 0;
   let detailReads = 0;
   let writes = 0;
@@ -84,30 +86,41 @@ test("mobile shows a skeleton, renders detail before the write returns, then reo
   });
 
   try {
-    await card.click();
+    const warmed = page.waitForResponse((response) => response.url().includes("/api/cafe-preview/") && response.ok());
+    await card.dispatchEvent("touchstart");
+    const preview = await warmed;
+    expect(preview.request().headers().authorization).toBeUndefined();
+    expect(preview.request().headers().cookie).toBeUndefined();
+    const publicCafe = await preview.json();
+    expect(publicCafe.name).toBe(name);
+    expect(publicCafe).not.toHaveProperty("images");
+    expect(publicCafe).not.toHaveProperty("menuImages");
+    expect(detailReads).toBe(0);
+    expect(writes).toBe(0);
+
+    await card.evaluate((anchor: HTMLAnchorElement) => anchor.click());
     await expect(page).toHaveURL(path);
     await expect.poll(() => detailReads).toBeGreaterThan(0);
-    const loading = page.getByRole("status", { name: "Đang tải...", exact: true });
+    const previewHeading = page.getByRole("heading", { level: 1, name, exact: true });
+    await expect(previewHeading).toBeHidden();
     await expect(loading).toBeVisible();
-    await expect(loading).toHaveText("");
-    await expect(page.getByRole("heading", { level: 1, name, exact: true })).toHaveCount(0);
     expect(writes).toBe(0);
     showDetail();
-    await expectDetail(page);
-    await expect(loading).toBeHidden();
-    await expect(page.getByText("Đang mở ảnh cho bạn…")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Xem ảnh \d+ của/ })).toHaveCount(0);
     await expect.poll(() => writes).toBe(1);
-    await expect(page.getByRole("link", { name: new RegExp(quotaLabel(9)) })).toBeVisible();
+    expect(detailReads).toBe(1);
+    await expect(detailBack).toHaveCount(0);
+    await expect(previewHeading).toBeHidden();
+    await expect(loading).toBeVisible();
     const committed = page.waitForResponse((response) => response.url().endsWith("/detail-open"));
     finishWrite();
     expect((await (await committed).json()).status).toBe("granted");
-    await expect(page.getByText("Đang mở ảnh cho bạn…")).toHaveCount(0);
-    // React Strict Mode can abort the first read during a development remount.
+    await expect(detailBack).toBeVisible();
+    await expect(loading).toHaveCount(0);
+    await expect(page.getByRole("link", { name: new RegExp(quotaLabel(9)) })).toBeVisible();
     const readsBeforeReopen = detailReads;
     await page.goBack();
     await card.click();
-    await expectDetail(page);
+    await expect(detailBack).toBeVisible();
     expect(detailReads).toBe(readsBeforeReopen);
     expect(writes).toBe(1);
     expect(quotaReads).toBe(1);

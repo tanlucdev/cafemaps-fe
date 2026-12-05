@@ -10,6 +10,7 @@ export { voteCafe, unvoteCafe, getMyCafeVotes } from "./votes";
 export { trackCafeView, trackCafeViewOnce, type CafeViewResponse } from "./views";
 export { getSimilarCafes } from "@/apis/chains";
 export * from "./queries";
+export * from "./preview";
 export * from "./submissions";
 export * from "@/apis/auth";
 export * from "@/apis/saved";
@@ -74,10 +75,21 @@ export async function getCafeDetailQuota(signal: AbortSignal): Promise<CafeDetai
 
 export async function getCafeDetail(slug: string, locale: string, signal: AbortSignal) {
   const { cafe, ...access } = await apiFetch<{ cafe: RawCafe; recordOpen: boolean; expiresAt: string }>(
-    `/cafes/${encodeURIComponent(slug)}/detail?locale=${encodeURIComponent(locale)}`,
+    `/cafes/${encodeURIComponent(slug)}/detail?locale=${encodeURIComponent(locale)}${process.env.NEXT_PUBLIC_CAFE_DETAIL_SPLIT_MEDIA === "true" ? "&projection=core" : ""}`,
     { cache: "no-store", signal },
   );
   return { cafe: mapApiCafe(cafe, locale, true), ...access };
+}
+
+export async function getCafeDetailMedia(slug: string, locale: string, signal: AbortSignal) {
+  const { media } = await apiFetch<{ media: {
+    images: string[]; imageOrientations: string[]; imageSourceUsernames: string[];
+    experienceUrls: string[]; menuImages: string[]; menuImage: string | null;
+  } }>(
+    `/cafes/${encodeURIComponent(slug)}/detail/media?locale=${encodeURIComponent(locale)}`,
+    { cache: "no-store", signal },
+  );
+  return media;
 }
 
 export function recordCafeDetailOpen(slug: string) {

@@ -1,13 +1,16 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { useState } from "react";
-import { Link } from "@/i18n/navigation";
+import { useLocale } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
+import { cafePreviewQueryOptions } from "@/apis/cafes/preview";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
 import NavigationFeedback from "@/components/layout/NavigationFeedback";
 import { cn } from "@/lib/utils";
 
-type Props = Omit<ComponentProps<typeof Link>, "prefetch"> & {
+type Props = Omit<ComponentProps<typeof Link>, "prefetch" | "href"> & {
+  href: string;
   cafe: { id: string; slug: string };
 };
 
@@ -21,19 +24,26 @@ export default function IntentPrefetchLink({
   onTouchStart,
   ...props
 }: Props) {
-  const [prefetch, setPrefetch] = useState(false);
+  const currentLocale = useLocale();
+  const locale = props.locale ?? currentLocale;
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const { quota, showQuotaNotice } = useCafeDetailQuota();
   const loginRequired = quota?.status === "login-required";
   const blocked = loginRequired ||
     (quota?.status === "limited" && quota.remaining === 0 && !quota.openedCafeIds.includes(cafe.id));
-  const warm = () => { if (!blocked) setPrefetch(true); };
+  const warm = () => {
+    if (blocked) return;
+    router.prefetch(props.href, { locale });
+    void queryClient.prefetchQuery(cafePreviewQueryOptions(locale, cafe.slug));
+  };
 
   return (
     <Link
       {...props}
       className={cn(className, !blocked && "relative")}
       feedback={false}
-      prefetch={!blocked && prefetch ? null : false}
+      prefetch={false}
       aria-haspopup={blocked ? "dialog" : props["aria-haspopup"]}
       onClick={(event) => {
         if (blocked) {

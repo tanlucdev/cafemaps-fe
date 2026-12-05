@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import ResponsiveImage from "@/components/images/ResponsiveImage";
 import { motion } from "framer-motion";
 import { MapPin, Navigation, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -13,7 +13,6 @@ import { formatCafeDistanceParts, formatDistanceKm } from "@/lib/distance";
 import { getCafeOpenStatus } from "@/lib/opening-hours";
 import { cn, formatPrice } from "@/lib/utils";
 import { coverObjectPosition } from "@/lib/cover-image";
-import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { ratingFor, type CafeCardProps } from "@/components/cafe/shared";
 export default function CafeCard({
   cafe,
@@ -97,8 +96,9 @@ export default function CafeCard({
           )}
         >
           {cafe.coverImage ? (
-            <Image
-              src={cloudinaryImageUrl(cafe.coverImage, "card")}
+            <ResponsiveImage
+              src={cafe.coverImage}
+              variant="card"
               alt={cafe.name}
               fill
               sizes={
@@ -111,7 +111,6 @@ export default function CafeCard({
                 isCinematic && "group-hover:scale-[1.04]",
               )}
               style={{ objectPosition: coverObjectPosition(cafe) }}
-              quality={75}
               loading={imageEager ? "eager" : "lazy"}
               fetchPriority={imageEager ? "high" : undefined}
             />

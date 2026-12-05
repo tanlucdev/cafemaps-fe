@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from "react";
-import Image from "next/image";
+import ResponsiveImage from "@/components/images/ResponsiveImage";
 import { motion } from "framer-motion";
 import { MapPin, Star } from "lucide-react";
 import IntentPrefetchLink from "@/components/cafe/IntentPrefetchLink";
@@ -18,7 +18,6 @@ import { formatCafeDistanceParts } from "@/lib/distance";
 import { getCafeOpenStatus } from "@/lib/opening-hours";
 import { formatPrice, cn } from "@/lib/utils";
 import { coverObjectPosition } from "@/lib/cover-image";
-import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { ratingFor, VIBE_TAG_CLASSES, type CafeListProps } from "@/components/cafe/shared";
 import type { Cafe } from "@/types/cafe";
 import { useTranslations } from "next-intl";
@@ -92,8 +91,9 @@ function CafeListRow({
           )}
         >
           {cafe.coverImage ? (
-            <Image
-              src={cloudinaryImageUrl(cafe.coverImage, "card")}
+            <ResponsiveImage
+              src={cafe.coverImage}
+              variant="card"
               alt={cafe.name}
               fill
               sizes="(max-width: 640px) 128px, 176px"
@@ -102,7 +102,6 @@ function CafeListRow({
                 isCinematic && "group-hover:scale-[1.04]",
               )}
               style={{ objectPosition: coverObjectPosition(cafe) }}
-              quality={75}
               loading={imageEager ? "eager" : "lazy"}
               fetchPriority={imageEager ? "high" : undefined}
             />

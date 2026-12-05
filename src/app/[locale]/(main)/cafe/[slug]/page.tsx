@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
-import { ApiError, getCafeBySlug } from "@/apis/cafes";
+import { ApiError } from "@/apis/http";
+import { getPublicCafePreview } from "@/apis/cafes/server-preview";
+import type { CafePreview } from "@/apis/cafes/preview";
 import { createLocalizedMetadata, getSiteUrl } from "@/lib/metadata";
 import { stringifyJsonLd } from "@/lib/json-ld";
 import CafeDetailAccess from "./_components/CafeDetailAccess";
-import { getSimilarCafes } from "@/apis/chains";
-import CafeCard from "@/components/cafe/CafeCard";
+import CachedCafePreview, { CafePreviewContent } from "./_components/CafePreview";
+import CafeDetailLoading from "./_components/CafeDetailLoading";
 import { cafeSignupPreviewEnabled, cafeSignupPreviewHasMenu, cafeSignupPreviewSlug, getCafeSignupAction } from "@/lib/cafe-signup-preview";
-import SmartGallery from "@/components/SmartGallery";
 import type { Cafe } from "@/types/cafe";
 
 interface PageProps {
@@ -18,7 +19,7 @@ interface PageProps {
 
 const getCafe = cache(async (slug: string, locale: string) => {
   try {
-    return await getCafeBySlug(slug, locale, { fallback: false });
+    return await getPublicCafePreview(locale, slug);
   } catch (error) {
     console.warn("Cafe preview unavailable", {
       slug,
@@ -28,10 +29,9 @@ const getCafe = cache(async (slug: string, locale: string) => {
   }
 });
 
-export const revalidate = 300;
-export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
-function getDescription(cafe: NonNullable<Awaited<ReturnType<typeof getCafeBySlug>>>) {
+function getDescription(cafe: CafePreview) {
   return cafe.oneLiner ?? undefined;
 }
 
@@ -43,7 +43,7 @@ function getOpenGraphLocale(locale: string) {
 }
 
 function createCafeJsonLd(
-  cafe: NonNullable<Awaited<ReturnType<typeof getCafeBySlug>>>,
+  cafe: CafePreview,
   locale: string,
 ) {
   return {
@@ -54,7 +54,7 @@ function createCafeJsonLd(
       "@type": "PostalAddress",
       streetAddress: cafe.address,
       addressLocality: cafe.district,
-      addressRegion: "TP.HCM",
+      addressRegion: locale === "en" ? "Ho Chi Minh City" : "TP.HCM",
       addressCountry: "VN",
     },
     ...(cafe.openingTime &&
@@ -103,17 +103,7 @@ export default async function CafeDetailPage({ params, searchParams }: PageProps
     : null;
   // Only explicit public fields cross the server/client boundary in the demo.
   const publicCafe: Cafe | undefined = cafe ? {
-    id: cafe.id,
-    name: cafe.name,
-    slug: cafe.slug,
-    address: cafe.address,
-    openingTime: cafe.openingTime,
-    closingTime: cafe.closingTime,
-    oneLiner: cafe.oneLiner,
-    oneLinerEn: cafe.oneLinerEn,
-    coverImage: cafe.coverImage,
-    coverImageCrop: cafe.coverImageCrop,
-    isPublished: cafe.isPublished,
+    ...cafe,
     images: [],
     image_orientations: null,
     vibes: [],
@@ -134,13 +124,8 @@ export default async function CafeDetailPage({ params, searchParams }: PageProps
         checkout={checkout === "pass"}
         signupPreview={publicCafe ? { cafe: publicCafe, hasMenu: cafeSignupPreviewHasMenu && slug === cafeSignupPreviewSlug, action: getCafeSignupAction(signupAction) } : undefined}
         preview={
-          <Suspense fallback={null}>
-            <CafePreview slug={slug} locale={locale} />
-          </Suspense>
-        }
-        aboveReviews={
-          <Suspense fallback={null}>
-            <SimilarCafes slug={slug} locale={locale} />
+          <Suspense fallback={<CachedCafePreview locale={locale} slug={slug} fallback={<CafeDetailLoading />} />}>
+            <ServerCafePreview slug={slug} locale={locale} />
           </Suspense>
         }
       />
@@ -159,53 +144,10 @@ async function CafeStructuredData({ slug, locale }: { slug: string; locale: stri
   );
 }
 
-async function CafePreview({ slug, locale }: { slug: string; locale: string }) {
+async function ServerCafePreview({ slug, locale }: { slug: string; locale: string }) {
   const cafe = await getCafe(slug, locale);
-  if (!cafe) return null;
-  return (
-    <>
-      <h1 className="text-3xl font-black">{cafe.name}</h1>
-      {cafe.address && <p className="text-[var(--foreground-muted)]">{cafe.address}</p>}
-      {cafe.oneLiner && <p>{cafe.oneLiner}</p>}
-      {cafe.coverImage && (
-        <SmartGallery images={[cafe.coverImage]} coverImageCrop={cafe.coverImageCrop} cafeName={cafe.name} />
-      )}
-    </>
-  );
-}
-
-async function SimilarCafes({ slug, locale }: { slug: string; locale: string }) {
-  const cafe = await getCafe(slug, locale);
-  if (!cafe) return null;
-  const similar = await getSimilarCafes(cafe.slug, locale).catch(() => []);
-  if (!similar.length) return null;
-
-  return (
-    <section className="mx-auto mt-8 w-full max-w-full">
-      <h2 className="mb-4 text-2xl font-black">
-        {locale === "vi" ? "Gợi ý cùng vibe" : "Similar vibe"}
-      </h2>
-      <div className="similar-marquee" tabIndex={0}>
-        <div className="similar-marquee-track flex flex-nowrap">
-          {[false, true].map((duplicate) => (
-            <div
-              key={duplicate ? "similar-copy" : "similar-original"}
-              className="similar-marquee-group"
-              aria-hidden={duplicate || undefined}
-              inert={duplicate || undefined}
-            >
-              {similar.map((item, index) => (
-                <div key={`${duplicate ? "copy-" : ""}${item.cafe.id}`} className="similar-marquee-card">
-                  <CafeCard cafe={item.cafe} locale={locale} index={index} mobileCompact />
-                  <p className="mt-2 text-xs font-bold text-[var(--foreground-muted)]">
-                    {locale === "vi" ? `Cùng vibe ${item.matchedVibe}` : `Same vibe: ${item.matchedVibe}`}
-                  </p>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
+  if (cafe === null) return null;
+  return cafe ? <CafePreviewContent cafe={cafe} /> : (
+    <CachedCafePreview locale={locale} slug={slug} fallback={null} />
   );
 }

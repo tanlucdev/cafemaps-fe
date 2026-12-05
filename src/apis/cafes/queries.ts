@@ -70,7 +70,9 @@ export async function getCafesWithMeta(
   try {
     const data = await apiFetch<CafesResponse | Cafe[]>(`/cafes${buildQuery(filter, locale)}`, {
       ...options,
-      cache: "no-store",
+      ...(options?.headers
+        ? { cache: "no-store", next: undefined }
+        : { cache: options?.cache ?? "no-store" }),
     });
     if (Array.isArray(data)) {
       return {
@@ -108,13 +110,14 @@ export async function getCafesWithMeta(
 export async function getCafeBySlug(
   slug: string,
   locale?: string | null,
-  options?: Pick<NextRequestInit, "fallback">,
+  options?: Pick<NextRequestInit, "fallback" | "credentials" | "cache" | "next">,
 ): Promise<Cafe | null> {
   try {
     const params = new URLSearchParams(buildQuery(undefined, locale).slice(1));
     params.set("preview", "1");
     const raw = await apiFetch<RawCafe>(`/cafes/${encodeURIComponent(slug)}?${params}`, {
       cache: "no-store",
+      ...options,
     });
     return mapApiCafe(raw, locale);
   } catch (err) {

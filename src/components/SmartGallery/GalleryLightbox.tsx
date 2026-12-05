@@ -1,8 +1,9 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useRef, useState, type Dispatch, type ReactEventHandler, type RefObject, type SetStateAction } from "react";
 import GalleryImage from "./GalleryImage";
+import { preloadAdjacent } from "./preloadAdjacent";
 import { useGallerySwipe } from "./useGallerySwipe";
 
 type Props = {
@@ -15,12 +16,12 @@ type Props = {
   trigger: RefObject<HTMLButtonElement | null>;
 };
 
-function LightboxPhoto({ url, alt, active }: { url: string; alt: string; active: boolean }) {
+function LightboxPhoto({ url, alt, onLoad }: { url: string; alt: string; onLoad: ReactEventHandler<HTMLImageElement> }) {
   const t = useTranslations("gallery");
   const [failed, setFailed] = useState(false);
 
   if (failed) {
-    return active && (
+    return (
       <p role="status" className="grid h-full place-items-center px-4 text-center text-sm">
         {t("loadFailed")}
       </p>
@@ -33,11 +34,11 @@ function LightboxPhoto({ url, alt, active }: { url: string; alt: string; active:
       alt={alt}
       fill
       sizes="(min-width: 1048px) 982px, (min-width: 768px) calc(100vw - 66px), calc(100vw - 24px)"
-      className={active ? "object-contain" : "invisible object-contain"}
-      aria-hidden={!active}
+      className="object-contain"
       loading="eager"
-      fetchPriority={active ? "high" : "low"}
-      cloudinaryPreset="lightbox"
+      fetchPriority="high"
+      variant="original"
+      onLoad={onLoad}
       onError={() => setFailed(true)}
     />
   );
@@ -54,8 +55,6 @@ export default function GalleryLightbox({ images, index, setIndex, onClose, cafe
   }
 
   const swipe = useGallerySwipe(move);
-  // ponytail: Keep one neighbor per side. Tune the window only with device measurements.
-  const neighbors = index === null ? [] : [...new Set([index, (index - 1 + count) % count, (index + 1) % count])];
 
   return (
     <Dialog.Root open={index !== null} onOpenChange={(open) => { if (!open && index !== null) onClose(index); }}>
@@ -83,7 +82,7 @@ export default function GalleryLightbox({ images, index, setIndex, onClose, cafe
                   ref={closeButton}
                   type="button"
                   aria-label={t("close")}
-                  className="inline-flex size-11 items-center justify-center rounded-full bg-[#fff8ed]/12 text-white transition-colors hover:bg-[#fff8ed]/20"
+                  className="inline-flex size-11 items-center justify-center rounded-full bg-[#fff8ed]/12 text-white motion-safe:transition-colors hover:bg-[#fff8ed]/20"
                 >
                   <X size={20} />
                 </Dialog.Close>
@@ -93,14 +92,12 @@ export default function GalleryLightbox({ images, index, setIndex, onClose, cafe
                 {...swipe}
               >
                 <div className="relative h-full w-full overflow-hidden rounded-[18px] bg-black/20 ring-1 ring-[#ffe3b7]/12">
-                  {neighbors.map((photo) => (
-                    <LightboxPhoto
-                      key={`${photo}:${images[photo]}`}
-                      url={images[photo]}
-                      alt={t("imageOf", { index: photo + 1, cafeName })}
-                      active={photo === index}
-                    />
-                  ))}
+                  <LightboxPhoto
+                    key={`${index}:${images[index]}`}
+                    url={images[index]}
+                    alt={t("imageOf", { index: index + 1, cafeName })}
+                    onLoad={(event) => preloadAdjacent(images, index, "original", event.currentTarget.currentSrc)}
+                  />
                 </div>
                 {count > 1 && (
                   <>
@@ -108,7 +105,7 @@ export default function GalleryLightbox({ images, index, setIndex, onClose, cafe
                       type="button"
                       onClick={() => move(-1)}
                       aria-label={t("previous")}
-                      className="absolute top-1/2 left-5 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#fff8ed]/12 text-white backdrop-blur-sm transition-colors hover:bg-[#fff8ed]/22 md:inline-flex"
+                      className="absolute top-1/2 left-5 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#fff8ed]/12 text-white backdrop-blur-sm motion-safe:transition-colors hover:bg-[#fff8ed]/22 md:inline-flex"
                     >
                       <ChevronLeft size={24} />
                     </button>
@@ -116,7 +113,7 @@ export default function GalleryLightbox({ images, index, setIndex, onClose, cafe
                       type="button"
                       onClick={() => move(1)}
                       aria-label={t("next")}
-                      className="absolute top-1/2 right-5 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#fff8ed]/12 text-white backdrop-blur-sm transition-colors hover:bg-[#fff8ed]/22 md:inline-flex"
+                      className="absolute top-1/2 right-5 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#fff8ed]/12 text-white backdrop-blur-sm motion-safe:transition-colors hover:bg-[#fff8ed]/22 md:inline-flex"
                     >
                       <ChevronRight size={24} />
                     </button>
@@ -132,7 +129,7 @@ export default function GalleryLightbox({ images, index, setIndex, onClose, cafe
                       onClick={() => setIndex(photo)}
                       aria-current={photo === index ? "true" : undefined}
                       aria-label={t("goTo", { index: photo + 1 })}
-                      className={`relative size-14 shrink-0 overflow-hidden rounded-lg transition-all ${
+                      className={`relative size-14 shrink-0 overflow-hidden rounded-lg motion-safe:transition-all ${
                         photo === index ? "opacity-100 ring-2 ring-[#ffe3b7]" : "opacity-55 hover:opacity-85"
                       }`}
                     >
@@ -143,7 +140,8 @@ export default function GalleryLightbox({ images, index, setIndex, onClose, cafe
                         sizes="56px"
                         className="object-cover"
                         style={{ objectPosition: objectPosition(photo) }}
-                        cloudinaryPreset="thumb"
+                        viewportOnly
+                        variant="thumb"
                       />
                     </button>
                   ))}

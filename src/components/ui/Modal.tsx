@@ -11,6 +11,7 @@ interface ModalProps {
   focusOnOpen?: boolean;
   onClose: () => void;
   title?: string;
+  closeLabel?: string;
   children: React.ReactNode;
   className?: string;
   contentClassName?: string;
@@ -29,6 +30,7 @@ export default function Modal({
   focusOnOpen = false,
   onClose,
   title,
+  closeLabel = "Close",
   children,
   className,
   contentClassName,
@@ -99,7 +101,7 @@ export default function Modal({
                 <button
                   onClick={onClose}
                   className="rounded-lg p-1.5 text-[var(--foreground-muted)] transition-colors hover:bg-[var(--background-secondary)]"
-                  aria-label="Close"
+                  aria-label={closeLabel}
                 >
                   <X size={18} />
                 </button>
