@@ -1,19 +1,44 @@
-import Image, { type ImageProps } from "next/image";
-import { cloudinaryImageUrl, type CloudinaryImagePreset } from "@/lib/cloudinary-image";
+import { type ImageProps } from "next/image";
+import { useCallback, useState } from "react";
+import { type ImageVariant } from "@/lib/cloudinary-image";
+import ResponsiveImage from "@/components/images/ResponsiveImage";
 
 type Props = Omit<ImageProps, "src" | "priority" | "quality" | "unoptimized"> & { src: string };
 
 export default function GalleryImage({
-  cloudinaryPreset,
+  variant,
+  viewportOnly,
   alt,
   ...props
-}: Props & { cloudinaryPreset: CloudinaryImagePreset }) {
+}: Props & { variant: ImageVariant; viewportOnly?: boolean }) {
   const { src } = props;
   const localPreview = src.startsWith("blob:") || src.startsWith("data:");
-  if (localPreview) {
-    return <DirectGalleryImage key={src} {...props} alt={alt} />;
-  }
-  return <Image {...props} alt={alt} src={cloudinaryImageUrl(src, cloudinaryPreset)} />;
+  const [visible, setVisible] = useState(false);
+  const observe = useCallback((element: HTMLSpanElement | null) => {
+    if (!element || visible) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setVisible(true);
+      observer.disconnect();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [visible]);
+  const image = localPreview
+    ? <DirectGalleryImage key={src} {...props} alt={alt} />
+    : <ResponsiveImage {...props} alt={alt} variant={variant} />;
+
+  if (!viewportOnly) return image;
+
+  return (
+    <span className="relative block h-full w-full" ref={observe}>
+      {visible && image}
+    </span>
+  );
 }
 
 function DirectGalleryImage({

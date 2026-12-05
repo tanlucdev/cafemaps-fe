@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
+import ResponsiveImage from "@/components/images/ResponsiveImage";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Cafe } from "@/types/cafe";
 import { coverObjectPosition } from "@/lib/cover-image";
-import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
 
 const POPUP_WIDTH = 320;
 const IMG_H = 220;
@@ -60,15 +59,14 @@ function PopupContent({ cafe, anchorRect }: Omit<CafePreviewPopupProps, "visible
       {/* Cover image */}
       <div className="relative w-full overflow-hidden" style={{ height: IMG_H }}>
         {cafe.coverImage ? (
-          <Image
-            src={cloudinaryImageUrl(cafe.coverImage, "card")}
+          <ResponsiveImage
+            src={cafe.coverImage}
+            variant="card"
             alt={cafe.name}
             fill
             sizes="320px"
             className="object-cover"
             style={{ objectPosition: coverObjectPosition(cafe) }}
-            priority={false}
-            quality={90}
           />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-[#FFEADF] via-[#F7DFC6] to-[#DDE9D8]" />

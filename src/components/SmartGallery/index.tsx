@@ -88,13 +88,13 @@ export default function SmartGallery({
           alt={`${cafeName} ${index + 1}`}
           fill
           sizes={sizes}
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
           style={{ objectPosition: objectPosition(index) }}
           fetchPriority={priority ? "high" : undefined}
-          cloudinaryPreset="gallery"
+          variant="gallery"
         />
-        <span className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/12" />
-        <span className="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/35 text-white opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
+        <span className="absolute inset-0 bg-black/0 motion-safe:transition-colors group-hover:bg-black/12" />
+        <span className="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/35 text-white opacity-0 backdrop-blur-sm motion-safe:transition-opacity group-hover:opacity-100">
           <ZoomIn size={16} />
         </span>
         {showOverflow && overflowCount > 0 && (
@@ -132,7 +132,7 @@ export default function SmartGallery({
               }}
               aria-label={t("viewImage", { index: i + 1 })}
               aria-current={i === activeIndex ? "true" : undefined}
-              className={`shrink-0 rounded-xl transition-all ${
+              className={`shrink-0 rounded-xl motion-safe:transition-all ${
                 i === activeIndex ? "opacity-100" : "opacity-50 hover:opacity-75"
               }`}
               style={{
@@ -153,7 +153,8 @@ export default function SmartGallery({
                   sizes="60px"
                   className="h-full w-full object-cover"
                   style={{ objectPosition: objectPosition(i) }}
-                  cloudinaryPreset="thumb"
+                  viewportOnly
+                  variant="thumb"
                 />
               </span>
             </button>
@@ -219,7 +220,7 @@ export default function SmartGallery({
           type="button"
           disabled={pending}
           onClick={(event) => openLightbox(0, event.currentTarget)}
-          className="hover:text-accent min-h-11 hidden items-center gap-2 text-xs font-medium text-(--foreground-muted) transition-colors md:inline-flex"
+          className="hover:text-accent min-h-11 hidden items-center gap-2 text-xs font-medium text-(--foreground-muted) motion-safe:transition-colors md:inline-flex"
         >
           <Images size={16} />
           {lockedLabel ?? t("viewAll", { count: images.length })}

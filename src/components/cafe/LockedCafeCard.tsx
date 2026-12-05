@@ -1,10 +1,9 @@
 "use client";
 
 import { LockKeyhole } from "lucide-react";
-import Image from "next/image";
+import ResponsiveImage from "@/components/images/ResponsiveImage";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { cn } from "@/lib/utils";
 
 interface LockedCafeCardProps {
@@ -32,7 +31,7 @@ export default function LockedCafeCard({
   const searchParams = useSearchParams();
   const query = searchParams.toString();
   const returnUrl = `${pathname}${query ? `?${query}` : ""}`;
-  const image = coverImage ? cloudinaryImageUrl(coverImage, "card") : LOCKED_CAFE_IMAGES[index % LOCKED_CAFE_IMAGES.length];
+  const image = coverImage || LOCKED_CAFE_IMAGES[index % LOCKED_CAFE_IMAGES.length];
   const copy =
     locale === "en"
       ? {
@@ -67,8 +66,9 @@ export default function LockedCafeCard({
               ),
         )}
       >
-        <Image
+        <ResponsiveImage
           src={image}
+          variant="card"
           alt=""
           fill
           sizes={variant === "list" ? "176px" : "(max-width: 768px) 50vw, 33vw"}

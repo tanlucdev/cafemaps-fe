@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import GalleryImage from "./GalleryImage";
+import { preloadAdjacent } from "./preloadAdjacent";
 import { useGallerySwipe } from "./useGallerySwipe";
 
 interface MobileMainImageProps {
@@ -24,13 +25,11 @@ export default function MobileMainImage({
   pending,
 }: MobileMainImageProps) {
   const t = useTranslations("gallery");
-  const swipe = useGallerySwipe((direction) => {
+  function move(direction: -1 | 1) {
     setActiveIndex((activeIndex + direction + images.length) % images.length);
-  });
+  }
+  const swipe = useGallerySwipe(move);
 
-  const prevIndex = (activeIndex - 1 + images.length) % images.length;
-  const nextIndex = (activeIndex + 1) % images.length;
-  const preloadIndices = new Set([prevIndex, activeIndex, nextIndex]);
   const orientation = orientations[activeIndex];
   const frameClass =
     orientation === "square"
@@ -48,27 +47,29 @@ export default function MobileMainImage({
       className={`relative block w-full touch-pan-y touch-pinch-zoom overflow-hidden rounded-2xl bg-(--background-secondary) select-none ${frameClass}`}
       disabled={pending}
       onClick={(event) => onOpen(activeIndex, event.currentTarget)}
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        move(event.key === "ArrowLeft" ? -1 : 1);
+      }}
       {...swipe}
     >
-      {images.map((src, i) => {
-        if (!preloadIndices.has(i)) return null;
-        const isActive = i === activeIndex;
-        const fit = orientations[i] === "portrait" ? "object-cover" : "object-scale-down";
-        return (
-          <GalleryImage
-            key={i}
-            src={src}
-            alt={`${cafeName} ${i + 1}`}
-            fill
-            sizes="100vw"
-            className={`${fit} transition-opacity duration-200 ${isActive ? "opacity-100" : "pointer-events-none opacity-0"}`}
-            style={fit === "object-cover" ? { objectPosition: objectPosition(i) } : undefined}
-            fetchPriority={isActive ? "high" : "low"}
-            cloudinaryPreset="gallery"
-            aria-hidden={!isActive}
-          />
-        );
-      })}
+      <GalleryImage
+        key={`${activeIndex}:${images[activeIndex]}`}
+        src={images[activeIndex]}
+        alt={`${cafeName} ${activeIndex + 1}`}
+        fill
+        sizes="100vw"
+        className={orientation === "portrait" ? "object-cover" : "object-scale-down"}
+        style={orientation === "portrait" ? { objectPosition: objectPosition(activeIndex) } : undefined}
+        fetchPriority="high"
+        variant="gallery"
+        onLoad={(event) => {
+          if (event.currentTarget.getClientRects().length) {
+            preloadAdjacent(images, activeIndex, "gallery", event.currentTarget.currentSrc);
+          }
+        }}
+      />
       {images.length > 1 && (
         <span className="absolute right-3 bottom-3 rounded-full bg-black/50 px-2 py-1 text-xs text-white">
           {activeIndex + 1} / {images.length}
