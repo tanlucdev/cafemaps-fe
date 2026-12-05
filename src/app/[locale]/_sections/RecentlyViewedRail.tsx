@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { Clock3, MapPin } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -8,9 +7,9 @@ import {
   recentlyViewedQueryKey,
 } from "@/apis/recently-viewed";
 import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
+import ResponsiveImage from "@/components/images/ResponsiveImage";
 import { AUTH_COOKIE_KEYS } from "@/constants/auth-keys";
 import { Link } from "@/i18n/navigation";
-import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { coverObjectPosition } from "@/lib/cover-image";
 import { formatViewedAt } from "@/lib/format-viewed-at";
 
@@ -65,12 +64,14 @@ export default function RecentlyViewedRail({ locale }: { locale: string }) {
             >
               <div className="relative aspect-square self-stretch overflow-hidden rounded-xl bg-[var(--background-secondary)]">
                 {cafe.coverImage ? (
-                  <Image
-                    src={cloudinaryImageUrl(cafe.coverImage, "thumb")}
+                  <ResponsiveImage
+                    src={cafe.coverImage}
+                    variant="thumb"
                     alt=""
                     fill
                     sizes="76px"
-                    priority={index === 0}
+                    loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : undefined}
                     className="object-cover transition duration-300 group-hover:scale-105"
                     style={{ objectPosition: coverObjectPosition(cafe) }}
                   />
