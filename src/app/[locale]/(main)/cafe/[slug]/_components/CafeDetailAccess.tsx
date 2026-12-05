@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { ApiError, cafeDetailQuotaKey, getCafeDetail, type CafeDetailQuota } from "@/apis/cafes";
+import { ApiError, cafeDetailQuotaKey, getCafeDetail, getCafeDetailMedia, type CafeDetailQuota } from "@/apis/cafes";
 import CafePaymentDialog from "@/components/cafe/CafePaymentDialog";
 import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
 import { Button, buttonVariants } from "@/components/ui/Button";
@@ -26,6 +26,7 @@ type Detail = Awaited<ReturnType<typeof getCafeDetail>>;
 type Status = "loading" | "login-required" | "guest-quota-exhausted" | "quota-exhausted" | "cookie" | "failed";
 type DetailRequest = { controller: AbortController; promise: Promise<Detail>; consumers: number; abortTimer?: ReturnType<typeof setTimeout> };
 const detailRequests = new Map<string, DetailRequest>();
+const mediaAbortTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 export default function CafeDetailAccess(props: Props) {
   const { isAuthPending, quota, scope } = useCafeDetailQuota();
@@ -68,6 +69,7 @@ function isFresh(quota: CafeDetailQuota | undefined) {
 }
 
 function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: Props) {
+  const t = useTranslations("cafe");
   const queryClient = useQueryClient();
   const { scope, quota, readQuota, recordOpen, user } = useCafeDetailQuota();
   const detailKey = ["cafe-detail", scope, slug, locale];
@@ -77,9 +79,12 @@ function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: P
   });
   const [status, setStatus] = useState<Status>("loading");
   const [attempt, setAttempt] = useState(0);
+  const [mediaAttempt, setMediaAttempt] = useState(0);
+  const [mediaFailed, setMediaFailed] = useState(false);
 
   const retry = useCallback(() => {
     queryClient.removeQueries({ queryKey: ["cafe-detail", scope, slug, locale], exact: true });
+    queryClient.removeQueries({ queryKey: ["cafe-detail-media", scope, slug, locale], exact: true });
     setDetail(undefined);
     setStatus("loading");
     setAttempt((value) => value + 1);
@@ -149,6 +154,49 @@ function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: P
   }, [attempt, hasDetail, locale, queryClient, readQuota, scope, slug, status]);
 
   const record = detail?.recordOpen ? detail : undefined;
+  const authorizedCafeId = detail && !record ? detail.cafe.id : undefined;
+  useEffect(() => {
+    if (!authorizedCafeId || process.env.NEXT_PUBLIC_CAFE_DETAIL_SPLIT_MEDIA !== "true") return;
+    const mediaKey = ["cafe-detail-media", scope, slug, locale];
+    const timerKey = JSON.stringify(mediaKey);
+    const timer = mediaAbortTimers.get(timerKey);
+    if (timer) { clearTimeout(timer); mediaAbortTimers.delete(timerKey); }
+    let active = true;
+    void queryClient.fetchQuery({
+      queryKey: mediaKey,
+      staleTime: Infinity,
+      retry: false,
+      queryFn: ({ signal }) => getCafeDetailMedia(slug, locale, signal).catch(async (error: unknown) => {
+        if (signal.aborted || !(error instanceof ApiError) || error.code !== "DETAIL_READ_GRANT_REQUIRED") throw error;
+        await readQuota(true);
+        if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+        return getCafeDetailMedia(slug, locale, signal);
+      }),
+    }).then((media) => {
+      if (!active || !media) return;
+      setDetail((current) => current ? {
+        ...current,
+        cafe: {
+          ...current.cafe,
+          images: media.images,
+          image_orientations: media.imageOrientations,
+          imageSourceUsernames: media.imageSourceUsernames,
+          experienceUrls: media.experienceUrls,
+          menuImages: media.menuImages,
+          menuImage: media.menuImage,
+        },
+      } : current);
+      setMediaFailed(false);
+    }).catch(() => { if (active) setMediaFailed(true); });
+    return () => {
+      active = false;
+      mediaAbortTimers.set(timerKey, setTimeout(() => {
+        mediaAbortTimers.delete(timerKey);
+        void queryClient.cancelQueries({ queryKey: mediaKey, exact: true });
+      }, 0));
+    };
+  }, [authorizedCafeId, locale, mediaAttempt, queryClient, readQuota, scope, slug]);
+
   useEffect(() => {
     if (!record) return;
     let frame = 0;
@@ -207,7 +255,7 @@ function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: P
       (quota?.status === "limited" && quota.remaining > 0))) retry();
   }, [quota, retry, status]);
 
-  if (detail && !record) return <CafeDetailContent cafe={detail.cafe} locale={locale} aboveReviews={aboveReviews} photosPending={false} signupPreview={signupPreview && { action: signupPreview.action, inviteOnEntry: !user }} />;
+  if (detail && !record) return <><CafeDetailContent cafe={process.env.NEXT_PUBLIC_CAFE_DETAIL_SPLIT_MEDIA === "true" && !detail.cafe.images.length && detail.cafe.coverImage ? { ...detail.cafe, images: [detail.cafe.coverImage] } : detail.cafe} locale={locale} aboveReviews={aboveReviews} photosPending={false} signupPreview={signupPreview && { action: signupPreview.action, inviteOnEntry: !user }} />{mediaFailed && <Button type="button" onClick={() => setMediaAttempt((value) => value + 1)}>{t("detailRetry")}</Button>}</>;
   if (status === "loading") return <LoadingPreview preview={preview} />;
   return <Preview slug={slug} preview={preview} aboveReviews={aboveReviews} locale={locale} status={status} retry={retry} />;
 }

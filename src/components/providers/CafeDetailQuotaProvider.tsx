@@ -81,6 +81,7 @@ export function CafeDetailQuotaProvider({ children }: { children: ReactNode }) {
       activeScope.current = null;
       queryClient.removeQueries({ queryKey: [...cafeDetailQuotaKey, scope] });
       queryClient.removeQueries({ queryKey: ["cafe-detail", scope] });
+      queryClient.removeQueries({ queryKey: ["cafe-detail-media", scope] });
       queryClient.removeQueries({ queryKey: ["cafe-payment", scope] });
     };
   }, [scope, queryClient]);
