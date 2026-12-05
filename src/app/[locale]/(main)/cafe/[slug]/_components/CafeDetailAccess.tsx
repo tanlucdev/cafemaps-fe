@@ -24,6 +24,8 @@ type Props = {
 };
 type Detail = Awaited<ReturnType<typeof getCafeDetail>>;
 type Status = "loading" | "login-required" | "guest-quota-exhausted" | "quota-exhausted" | "cookie" | "failed";
+type DetailRequest = { controller: AbortController; promise: Promise<Detail>; consumers: number; abortTimer?: ReturnType<typeof setTimeout> };
+const detailRequests = new Map<string, DetailRequest>();
 
 export default function CafeDetailAccess(props: Props) {
   const { isAuthPending, quota, scope } = useCafeDetailQuota();
@@ -88,21 +90,31 @@ function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: P
     if (hasDetail || status !== "loading") return;
     let active = true;
     const key = ["cafe-detail", scope, slug, locale];
+    const requestKey = JSON.stringify(key);
+    let request = detailRequests.get(requestKey);
+    if (request?.abortTimer) clearTimeout(request.abortTimer);
+    if (!request) {
+      const controller = new AbortController();
+      request = { controller, consumers: 0, promise: Promise.resolve(undefined as never) };
+      request.promise = queryClient.fetchQuery({ queryKey: key, staleTime: Infinity, retry: false, queryFn: async () => {
+        await readQuota();
+        if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
+        const load = () => getCafeDetail(slug, locale, controller.signal);
+        return load().catch(async (error: unknown) => {
+          if (controller.signal.aborted || !(error instanceof ApiError) || error.code !== "DETAIL_READ_GRANT_REQUIRED") throw error;
+          await readQuota(true);
+          if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
+          return load();
+        });
+      }}).finally(() => detailRequests.delete(requestKey));
+      detailRequests.set(requestKey, request);
+    }
+    request.consumers += 1;
 
     const fetchDetail = async () => {
       const cached = queryClient.getQueryData<Detail>(key);
       if (cached && (cached.recordOpen || Date.parse(cached.expiresAt) <= Date.now())) queryClient.removeQueries({ queryKey: key, exact: true });
-      const detail = await queryClient.fetchQuery({ queryKey: key, staleTime: Infinity, retry: false, queryFn: async ({ signal }) => {
-        await readQuota();
-        if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-        const load = () => getCafeDetail(slug, locale, signal);
-        return load().catch(async (error: unknown) => {
-          if (signal.aborted || !(error instanceof ApiError) || error.code !== "DETAIL_READ_GRANT_REQUIRED") throw error;
-          await readQuota(true);
-          if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-          return load();
-        });
-      }});
+      const detail = await request!.promise;
       if (!active) return;
 
       const quota = queryClient.getQueryData<CafeDetailQuota>([...cafeDetailQuotaKey, scope]);
@@ -125,7 +137,15 @@ function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: P
         default: setStatus("failed");
       }
     });
-    return () => { active = false; void queryClient.cancelQueries({ queryKey: key, exact: true }); };
+    return () => {
+      active = false;
+      const current = detailRequests.get(requestKey);
+      if (!current) return;
+      current.consumers -= 1;
+      if (current.consumers <= 0) current.abortTimer = setTimeout(() => {
+        if (current.consumers <= 0) current.controller.abort();
+      }, 0);
+    };
   }, [attempt, hasDetail, locale, queryClient, readQuota, scope, slug, status]);
 
   const record = detail?.recordOpen ? detail : undefined;
