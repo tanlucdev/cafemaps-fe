@@ -112,8 +112,6 @@ export default function SmartGallery({
         images={images}
         activeIndex={activeIndex}
         setActiveIndex={setActiveIndex}
-        orientations={mobileOrientations}
-        objectPosition={objectPosition}
         cafeName={cafeName}
         onOpen={openLightbox}
         pending={pending}

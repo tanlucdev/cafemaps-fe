@@ -136,6 +136,7 @@ const nextConfig: NextConfig = {
     browserToTerminal: false,
   },
   allowedDevOrigins: [
+    "192.168.1.56",
     "192.168.2.89:3000",
     "192.168.1.186:3000",
     "192.168.2.25:3000",

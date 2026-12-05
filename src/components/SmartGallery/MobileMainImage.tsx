@@ -6,8 +6,6 @@ interface MobileMainImageProps {
   images: string[];
   activeIndex: number;
   setActiveIndex: (i: number) => void;
-  orientations: string[];
-  objectPosition: (i: number) => string;
   cafeName: string;
   onOpen: (index: number, trigger: HTMLButtonElement) => void;
   pending?: boolean;
@@ -17,8 +15,6 @@ export default function MobileMainImage({
   images,
   activeIndex,
   setActiveIndex,
-  orientations,
-  objectPosition,
   cafeName,
   onOpen,
   pending,
@@ -31,21 +27,11 @@ export default function MobileMainImage({
   const prevIndex = (activeIndex - 1 + images.length) % images.length;
   const nextIndex = (activeIndex + 1) % images.length;
   const preloadIndices = new Set([prevIndex, activeIndex, nextIndex]);
-  const orientation = orientations[activeIndex];
-  const frameClass =
-    orientation === "square"
-      ? "aspect-square"
-      : orientation === "portrait"
-        ? "aspect-4/5"
-        : orientation === "landscape"
-          ? "aspect-video"
-          : "aspect-4/3";
-
   return (
     <button
       type="button"
       aria-label={t("viewImageOf", { index: activeIndex + 1, cafeName })}
-      className={`relative block w-full touch-pan-y touch-pinch-zoom overflow-hidden rounded-2xl bg-(--background-secondary) select-none ${frameClass}`}
+      className="relative block aspect-4/5 w-full touch-pan-y touch-pinch-zoom overflow-hidden rounded-2xl bg-(--background-secondary) select-none"
       disabled={pending}
       onClick={(event) => onOpen(activeIndex, event.currentTarget)}
       {...swipe}
@@ -53,20 +39,20 @@ export default function MobileMainImage({
       {images.map((src, i) => {
         if (!preloadIndices.has(i)) return null;
         const isActive = i === activeIndex;
-        const fit = orientations[i] === "portrait" ? "object-cover" : "object-scale-down";
         return (
-          <GalleryImage
-            key={i}
-            src={src}
-            alt={`${cafeName} ${i + 1}`}
-            fill
-            sizes="100vw"
-            className={`${fit} transition-opacity duration-200 ${isActive ? "opacity-100" : "pointer-events-none opacity-0"}`}
-            style={fit === "object-cover" ? { objectPosition: objectPosition(i) } : undefined}
-            fetchPriority={isActive ? "high" : "low"}
-            cloudinaryPreset="gallery"
-            aria-hidden={!isActive}
-          />
+          <span key={i} className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${isActive ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+            <GalleryImage
+              src={src}
+              alt={`${cafeName} ${i + 1}`}
+              width={1800}
+              height={1800}
+              sizes="100vw"
+              className="max-h-full max-w-full w-auto h-auto rounded-2xl"
+              fetchPriority={isActive ? "high" : "low"}
+              cloudinaryPreset="gallery"
+              aria-hidden={!isActive}
+            />
+          </span>
         );
       })}
       {images.length > 1 && (
