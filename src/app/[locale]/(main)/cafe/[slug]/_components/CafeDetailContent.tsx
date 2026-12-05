@@ -22,6 +22,7 @@ import CafeDetailGallery from "./CafeDetailGallery";
 import CafeSignupInvite from "./CafeSignupInvite";
 import CafeMenuModal from "./CafeMenuModal";
 import CafeReviews from "./CafeReviews";
+import { NearViewport, SimilarCafes } from "./DeferredDetail";
 import { useCafeVisited } from "./useCafeVisited";
 import { useTrackCafeView } from "./useTrackCafeView";
 import type { CafeSignupAction } from "@/lib/cafe-signup-preview";
@@ -264,7 +265,8 @@ export default function CafeDetailContent({ cafe, locale, aboveReviews, photosPe
             onVote={handleVote}
           />
         {aboveReviews}
-        {!locked && <CafeReviews cafeId={cafe.id} locale={locale} />}
+        {!locked && <NearViewport><SimilarCafes slug={cafe.slug} locale={locale} /></NearViewport>}
+        {!locked && <NearViewport><CafeReviews cafeId={cafe.id} locale={locale} /></NearViewport>}
       </div>
       {!photosPending && menuImages.length > 0 && (
         <CafeMenuModal

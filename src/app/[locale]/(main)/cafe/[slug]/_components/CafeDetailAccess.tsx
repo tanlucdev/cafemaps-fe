@@ -33,9 +33,13 @@ export default function CafeDetailAccess(props: Props) {
     if (props.checkout && hasPass) router.replace(`/cafe/${encodeURIComponent(props.slug)}`);
   }, [hasPass, props.checkout, props.slug, router]);
 
-  if (isAuthPending) return <CafeDetailLoading />;
+  if (isAuthPending) return <LoadingPreview preview={props.preview} />;
   if (props.checkout && !hasPass) return <PassCheckout key={scope} {...props} />;
   return <SessionDetail key={scope} {...props} />;
+}
+
+function LoadingPreview({ preview }: { preview: ReactNode }) {
+  return <article className="mx-auto max-w-[960px] space-y-5 px-4 pt-24 pb-24 sm:px-6 lg:px-10">{preview || <CafeDetailLoading />}</article>;
 }
 
 function PassCheckout({ slug, preview }: Props) {
@@ -67,45 +71,52 @@ function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: P
   const detailKey = ["cafe-detail", scope, slug, locale];
   const [detail, setDetail] = useState<Detail | undefined>(() => {
     const cached = queryClient.getQueryData<Detail>(detailKey);
-    return cached && Date.parse(cached.expiresAt) > Date.now() ? cached : undefined;
+    return cached && !cached.recordOpen && Date.parse(cached.expiresAt) > Date.now() ? cached : undefined;
   });
   const [status, setStatus] = useState<Status>("loading");
   const [attempt, setAttempt] = useState(0);
 
   const retry = useCallback(() => {
+    queryClient.removeQueries({ queryKey: ["cafe-detail", scope, slug, locale], exact: true });
     setDetail(undefined);
     setStatus("loading");
     setAttempt((value) => value + 1);
-  }, []);
+  }, [locale, queryClient, scope, slug]);
 
   const hasDetail = Boolean(detail);
   useEffect(() => {
     if (hasDetail || status !== "loading") return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    const load = () => getCafeDetail(slug, locale, signal);
+    let active = true;
+    const key = ["cafe-detail", scope, slug, locale];
 
     const fetchDetail = async () => {
-      const initial = queryClient.getQueryData<CafeDetailQuota>([...cafeDetailQuotaKey, scope]);
-      const detail = await load().catch(async (error: unknown) => {
-        if (signal.aborted || !(error instanceof ApiError)) throw error;
-        if (!["DETAIL_READ_GRANT_REQUIRED", "DETAIL_LOGIN_REQUIRED", "DETAIL_GUEST_QUOTA_EXHAUSTED", "DETAIL_QUOTA_EXHAUSTED"].includes(error.code ?? "")) throw error;
-        await readQuota(isFresh(initial));
-        return load();
-      });
-      if (signal.aborted) return;
+      const cached = queryClient.getQueryData<Detail>(key);
+      if (cached && (cached.recordOpen || Date.parse(cached.expiresAt) <= Date.now())) queryClient.removeQueries({ queryKey: key, exact: true });
+      const detail = await queryClient.fetchQuery({ queryKey: key, staleTime: Infinity, retry: false, queryFn: async ({ signal }) => {
+        await readQuota();
+        if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+        const load = () => getCafeDetail(slug, locale, signal);
+        return load().catch(async (error: unknown) => {
+          if (signal.aborted || !(error instanceof ApiError) || error.code !== "DETAIL_READ_GRANT_REQUIRED") throw error;
+          await readQuota(true);
+          if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+          return load();
+        });
+      }});
+      if (!active) return;
 
       const quota = queryClient.getQueryData<CafeDetailQuota>([...cafeDetailQuotaKey, scope]);
       if (quota && quota.status === "limited" && isFresh(quota) && quota.openedCafeIds.includes(detail.cafe.id)) {
         detail.recordOpen = false;
         detail.expiresAt = quota.resetAt;
       }
-      if (!detail.recordOpen) queryClient.setQueryData(["cafe-detail", scope, slug, locale], detail);
+      if (detail.recordOpen) queryClient.removeQueries({ queryKey: key, exact: true });
+      else queryClient.setQueryData(key, detail);
       setDetail(detail);
     };
 
     void fetchDetail().catch((error: unknown) => {
-      if (signal.aborted) return;
+      if (!active) return;
       switch (error instanceof ApiError ? error.code : undefined) {
         case "DETAIL_LOGIN_REQUIRED": setStatus("login-required"); break;
         case "DETAIL_GUEST_QUOTA_EXHAUSTED": setStatus("guest-quota-exhausted"); break;
@@ -114,7 +125,7 @@ function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: P
         default: setStatus("failed");
       }
     });
-    return () => controller.abort();
+    return () => { active = false; void queryClient.cancelQueries({ queryKey: key, exact: true }); };
   }, [attempt, hasDetail, locale, queryClient, readQuota, scope, slug, status]);
 
   const record = detail?.recordOpen ? detail : undefined;
@@ -177,7 +188,7 @@ function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: P
   }, [quota, retry, status]);
 
   if (detail && !record) return <CafeDetailContent cafe={detail.cafe} locale={locale} aboveReviews={aboveReviews} photosPending={false} signupPreview={signupPreview && { action: signupPreview.action, inviteOnEntry: !user }} />;
-  if (status === "loading") return <CafeDetailLoading />;
+  if (status === "loading") return <LoadingPreview preview={preview} />;
   return <Preview slug={slug} preview={preview} aboveReviews={aboveReviews} locale={locale} status={status} retry={retry} />;
 }
 
