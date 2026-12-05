@@ -36,13 +36,9 @@ export default function CafeDetailAccess(props: Props) {
     if (props.checkout && hasPass) router.replace(`/cafe/${encodeURIComponent(props.slug)}`);
   }, [hasPass, props.checkout, props.slug, router]);
 
-  if (isAuthPending) return <LoadingPreview preview={props.preview} />;
+  if (isAuthPending) return <CafeDetailLoading />;
   if (props.checkout && !hasPass) return <PassCheckout key={scope} {...props} />;
   return <SessionDetail key={scope} {...props} />;
-}
-
-function LoadingPreview({ preview }: { preview: ReactNode }) {
-  return <article className="mx-auto max-w-[960px] space-y-5 px-4 pt-24 pb-24 sm:px-6 lg:px-10">{preview || <CafeDetailLoading />}</article>;
 }
 
 function PassCheckout({ slug, preview }: Props) {
@@ -256,7 +252,7 @@ function SessionDetail({ slug, preview, locale, aboveReviews, signupPreview }: P
   }, [quota, retry, status]);
 
   if (detail && !record) return <><CafeDetailContent cafe={process.env.NEXT_PUBLIC_CAFE_DETAIL_SPLIT_MEDIA === "true" && !detail.cafe.images.length && detail.cafe.coverImage ? { ...detail.cafe, images: [detail.cafe.coverImage] } : detail.cafe} locale={locale} aboveReviews={aboveReviews} photosPending={false} signupPreview={signupPreview && { action: signupPreview.action, inviteOnEntry: !user }} />{mediaFailed && <Button type="button" onClick={() => setMediaAttempt((value) => value + 1)}>{t("detailRetry")}</Button>}</>;
-  if (status === "loading") return <LoadingPreview preview={preview} />;
+  if (status === "loading") return <CafeDetailLoading />;
   return <Preview slug={slug} preview={preview} aboveReviews={aboveReviews} locale={locale} status={status} retry={retry} />;
 }
 

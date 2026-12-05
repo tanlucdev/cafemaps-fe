@@ -54,9 +54,10 @@ test("Explore confirms a cold cafe click before RSC arrives", async ({ page }) =
   }
 });
 
-test("mobile warms a public preview, waits for access, then reopens from memory", { tag: "@iphone" }, async ({ page, isMobile }) => {
+test("mobile warms the preview without showing it before access is confirmed", { tag: "@iphone" }, async ({ page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 390, height: 844 });
   const detailBack = page.getByRole("article").getByRole("button", { name: "Quay lại", exact: true });
+  const loading = page.locator("main").getByRole("status", { name: "Đang tải...", exact: true });
   let quotaReads = 0;
   let detailReads = 0;
   let writes = 0;
@@ -100,16 +101,21 @@ test("mobile warms a public preview, waits for access, then reopens from memory"
     await card.evaluate((anchor: HTMLAnchorElement) => anchor.click());
     await expect(page).toHaveURL(path);
     await expect.poll(() => detailReads).toBeGreaterThan(0);
-    await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+    const previewHeading = page.getByRole("heading", { level: 1, name, exact: true });
+    await expect(previewHeading).toBeHidden();
+    await expect(loading).toBeVisible();
     expect(writes).toBe(0);
     showDetail();
     await expect.poll(() => writes).toBe(1);
     expect(detailReads).toBe(1);
     await expect(detailBack).toHaveCount(0);
+    await expect(previewHeading).toBeHidden();
+    await expect(loading).toBeVisible();
     const committed = page.waitForResponse((response) => response.url().endsWith("/detail-open"));
     finishWrite();
     expect((await (await committed).json()).status).toBe("granted");
     await expect(detailBack).toBeVisible();
+    await expect(loading).toHaveCount(0);
     await expect(page.getByRole("link", { name: new RegExp(quotaLabel(9)) })).toBeVisible();
     const readsBeforeReopen = detailReads;
     await page.goBack();
