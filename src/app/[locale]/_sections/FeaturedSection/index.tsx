@@ -4,7 +4,6 @@ import { useEffect, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import type { Cafe, CafeFilter as Filter } from "@/types/cafe";
-import type { RecentlyViewedCafe } from "@/apis/recently-viewed";
 import { isCafeOpenNow, matchesCafeHours } from "@/lib/opening-hours";
 import { includesDistrict } from "@/lib/district-filter";
 import { hasActiveSearchFilters } from "@/lib/search-state";
@@ -32,7 +31,6 @@ interface FeaturedSectionProps {
   serverFilter?: Filter;
   serverIsMember?: boolean;
   deferData?: boolean;
-  recentlyViewed?: RecentlyViewedCafe[];
   children: ReactNode;
 }
 
@@ -44,7 +42,6 @@ export default function FeaturedSection({
   serverFilter,
   serverIsMember,
   deferData = false,
-  recentlyViewed = [],
   children,
 }: FeaturedSectionProps) {
   const ts = useTranslations("search");
@@ -219,7 +216,7 @@ export default function FeaturedSection({
           onPageChange={(nextPage) => handlePageChange(nextPage, maxAccessiblePage)}
           onRetry={() => void cafesQuery.refetch()}
         />
-        <RecentlyViewedRail items={recentlyViewed} locale={locale} />
+        <RecentlyViewedRail locale={locale} />
         {page === 1 && !hasActiveSearchFilters(filter) && children}
       </section>
     </div>

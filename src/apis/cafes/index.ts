@@ -10,6 +10,7 @@ export { voteCafe, unvoteCafe, getMyCafeVotes } from "./votes";
 export { trackCafeView, trackCafeViewOnce, type CafeViewResponse } from "./views";
 export { getSimilarCafes } from "@/apis/chains";
 export * from "./queries";
+export * from "./preview";
 export * from "./submissions";
 export * from "@/apis/auth";
 export * from "@/apis/saved";

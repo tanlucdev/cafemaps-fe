@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   getRecentlyViewed,
   recentlyViewedQueryKey,
-  type RecentlyViewedCafe,
 } from "@/apis/recently-viewed";
 import { useCafeDetailQuota } from "@/components/providers/CafeDetailQuotaProvider";
 import { AUTH_COOKIE_KEYS } from "@/constants/auth-keys";
@@ -15,21 +14,15 @@ import { cloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { coverObjectPosition } from "@/lib/cover-image";
 import { formatViewedAt } from "@/lib/format-viewed-at";
 
-export default function RecentlyViewedRail({
-  items,
-  locale,
-}: {
-  items: RecentlyViewedCafe[];
-  locale: string;
-}) {
+export default function RecentlyViewedRail({ locale }: { locale: string }) {
   const { user, isAuthPending, scope } = useCafeDetailQuota();
   const { data } = useQuery({
     queryKey: [...recentlyViewedQueryKey, scope, locale],
     queryFn: ({ signal }) => getRecentlyViewed(AUTH_COOKIE_KEYS.accessToken, locale, 3, signal),
-    enabled: Boolean(user),
+    enabled: !isAuthPending && Boolean(user),
     staleTime: 0,
   });
-  const history = isAuthPending ? items : user ? (data ?? []) : [];
+  const history = !isAuthPending && user ? (data ?? []) : [];
   if (history.length === 0) return null;
 
   const copy =
